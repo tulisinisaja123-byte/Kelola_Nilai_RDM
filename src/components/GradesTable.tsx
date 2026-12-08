@@ -33,6 +33,7 @@ interface ScoreCellInputProps {
   step: number;
   title?: string;
   className: string;
+  isPastingRef?: React.MutableRefObject<boolean>;
   onMouseDown: (e: React.MouseEvent<HTMLInputElement>) => void;
   onMouseEnter: () => void;
   onCommit: (rawVal: string) => void;
@@ -45,6 +46,7 @@ const ScoreCellInput: React.FC<ScoreCellInputProps> = ({
   step,
   title,
   className,
+  isPastingRef,
   onMouseDown,
   onMouseEnter,
   onCommit,
@@ -76,6 +78,7 @@ const ScoreCellInput: React.FC<ScoreCellInputProps> = ({
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
         focusedRef.current = false;
+        if (isPastingRef?.current) return;
         if (draft !== formattedProp) {
           onCommit(draft);
         }
@@ -83,6 +86,7 @@ const ScoreCellInput: React.FC<ScoreCellInputProps> = ({
       onKeyDown={(e) => {
         if (e.key === "Enter") {
           focusedRef.current = false;
+          if (isPastingRef?.current) return;
           if (draft !== formattedProp) {
             onCommit(draft);
           }
@@ -334,6 +338,8 @@ export const GradesTable: React.FC<GradesTableProps> = ({
   const [selection, setSelection] = useState<ExcelSelectionState>(EMPTY_SELECTION);
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
+
+  const isPastingRef = useRef(false);
 
   // Reset selection if class switches
   useEffect(() => {
@@ -605,6 +611,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
       const text = e.clipboardData?.getData("text") || "";
       if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
 
+      isPastingRef.current = true;
       e.preventDefault();
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
@@ -628,6 +635,10 @@ export const GradesTable: React.FC<GradesTableProps> = ({
       if (updates.length > 0) {
         onBulkSetCells(updates, "Data dari Excel berhasil ditempel ke blok sel.");
       }
+
+      setTimeout(() => {
+        isPastingRef.current = false;
+      }, 250);
     };
 
     document.addEventListener("keydown", handleKeyDown);
@@ -1083,6 +1094,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                             row={rIdx}
                             col={c}
                             step={0.1}
+                            isPastingRef={isPastingRef}
                             title={isKatrolled ? `Nilai asli: ${rawVal} → Dikatrol: ${effVal}` : "Klik & seret untuk memblok"}
                             onMouseDown={(e) => handleCellMouseDown(e, rIdx, c)}
                             onMouseEnter={() => handleCellMouseEnter(rIdx, c)}
@@ -1114,6 +1126,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                         row={rIdx}
                         col={sasCol}
                         step={1}
+                        isPastingRef={isPastingRef}
                         title={sasKatrolled ? `SAS asli: ${sasRaw} → Dikatrol: ${sasEff}` : ""}
                         onMouseDown={(e) => handleCellMouseDown(e, rIdx, sasCol)}
                         onMouseEnter={() => handleCellMouseEnter(rIdx, sasCol)}
@@ -1155,6 +1168,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                         row={rIdx}
                         col={smtLaluCol}
                         step={1}
+                        isPastingRef={isPastingRef}
                         onMouseDown={(e) => handleCellMouseDown(e, rIdx, smtLaluCol)}
                         onMouseEnter={() => handleCellMouseEnter(rIdx, smtLaluCol)}
                         onCommit={(raw) => onScoreChange(st.id, "smtLalu", 0, raw)}

@@ -392,6 +392,36 @@ function getGeminiApiKeys(): string[] {
   return keys;
 }
 
+interface OllamaConfig {
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+}
+
+function discoverOllamaConfig(): OllamaConfig | null {
+  const rawUrl = (process.env.OLLAMA_BASE_URL || process.env.OLLAMA_URL || "").trim();
+  if (!rawUrl) return null;
+  const model = (process.env.OLLAMA_MODEL || process.env.OLLAMA_MODEL_NAME || "llama3").trim();
+  const apiKey = (process.env.OLLAMA_API_KEY || "ollama").trim();
+  const cleanBase = rawUrl.endsWith("/v1") ? rawUrl : rawUrl.endsWith("/") ? `${rawUrl}v1` : `${rawUrl}/v1`;
+  return { baseUrl: cleanBase, model, apiKey };
+}
+
+async function runOllamaCpAtpQuery(
+  config: OllamaConfig,
+  params: Parameters<typeof runOpenAiCompatCpAtpQuery>[2],
+) {
+  return runOpenAiCompatCpAtpQuery(
+    config.apiKey,
+    {
+      endpointUrl: `${config.baseUrl}/chat/completions`,
+      providerLabel: "Ollama",
+      models: [config.model],
+    },
+    params,
+  );
+}
+
 function buildCpAtpPromptParts(params: {
   promptText: string;
   mapel: string;
@@ -857,9 +887,8 @@ async function runGeminiCpAtpQuery(
   throw lastError instanceof Error ? lastError : new Error("Gagal memanggil Gemini API.");
 }
 
-async function startServer() {
-  const app = express();
-  app.use(express.json({ limit: "2mb" }));
+const app = express();
+app.use(express.json({ limit: "2mb" }));
 
   app.get("/api/gemini/status", async (_req, res) => {
     const groqKeys = discoverGroqKeys();
@@ -869,15 +898,18 @@ async function startServer() {
     const openAiAvailable = openAiInfo.validKeys.length > 0;
     const geminiKeys = getGeminiApiKeys();
     const geminiAvailable = geminiKeys.length > 0;
-    const available = groqAvailable || openAiAvailable || geminiAvailable;
+    const ollamaCfg = discoverOllamaConfig();
+    const ollamaAvailable = Boolean(ollamaCfg);
+    const available = groqAvailable || openAiAvailable || geminiAvailable || ollamaAvailable;
     res.json({
       configured: available,
       available,
-      activeProvider: groqAvailable ? "groq" : openAiAvailable ? "openai" : geminiAvailable ? "gemini" : null,
+      activeProvider: groqAvailable ? "groq" : openAiAvailable ? "openai" : geminiAvailable ? "gemini" : ollamaAvailable ? "ollama" : null,
       providers: {
         groq: groqAvailable,
         openai: openAiAvailable,
         gemini: geminiAvailable,
+        ollama: ollamaAvailable,
       },
       groqModels,
       openaiKeyInvalidFormat: openAiInfo.invalidFormatDetected && !openAiAvailable && !groqAvailable,
@@ -890,14 +922,16 @@ async function startServer() {
     const openAiInfo = discoverOpenAiKeys();
     const openAiKeys = openAiInfo.validKeys;
     const geminiKeys = getGeminiApiKeys();
+    const ollamaCfg = discoverOllamaConfig();
+    const ollamaAvailable = Boolean(ollamaCfg);
 
-    if (groqKeys.length === 0 && openAiKeys.length === 0 && geminiKeys.length === 0) {
+    if (groqKeys.length === 0 && openAiKeys.length === 0 && geminiKeys.length === 0 && !ollamaAvailable) {
       res.status(200).json({
         ok: false,
         code: "NO_API_KEY",
         error: openAiInfo.invalidFormatDetected
-          ? "API Key ChatGPT yang tersimpan belum berformat valid (harus diawali 'sk-'). Periksa Settings > Secrets atau pasang GROQ_API_KEY / GEMINI_API_KEY."
-          : "API Key Groq (GROQ_API_KEY), ChatGPT (OPENAI_API_KEY), maupun Gemini (GEMINI_API_KEY) belum dikonfigurasi di server.",
+          ? "API Key ChatGPT yang tersimpan belum berformat valid (harus diawali 'sk-'). Periksa Settings > Secrets atau pasang GROQ_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL."
+          : "API Key Groq (GROQ_API_KEY), ChatGPT (OPENAI_API_KEY), Gemini (GEMINI_API_KEY), maupun endpoint Ollama (OLLAMA_BASE_URL) belum dikonfigurasi di server.",
       });
       return;
     }
@@ -958,26 +992,38 @@ async function startServer() {
         });
         return;
       }
+      if (requestedProvider === "ollama" && !ollamaAvailable) {
+        res.status(200).json({
+          ok: false,
+          code: "NO_OLLAMA_CONFIG",
+          error: "OLLAMA_BASE_URL belum dikonfigurasi di server.",
+        });
+        return;
+      }
 
-      const providerOrder: Array<"groq" | "openai" | "gemini"> =
+      const providerOrder: Array<"groq" | "openai" | "gemini" | "ollama"> =
         requestedProvider === "groq"
           ? ["groq"]
           : requestedProvider === "openai"
             ? ["openai"]
             : requestedProvider === "gemini"
               ? ["gemini"]
-              : [
-                  ...(groqKeys.length > 0 ? (["groq"] as const) : []),
-                  ...(openAiKeys.length > 0 ? (["openai"] as const) : []),
-                  ...(geminiKeys.length > 0 ? (["gemini"] as const) : []),
-                ];
+              : requestedProvider === "ollama"
+                ? ["ollama"]
+                : [
+                    ...(groqKeys.length > 0 ? (["groq"] as const) : []),
+                    ...(openAiKeys.length > 0 ? (["openai"] as const) : []),
+                    ...(geminiKeys.length > 0 ? (["gemini"] as const) : []),
+                    ...(ollamaAvailable ? (["ollama"] as const) : []),
+                  ];
 
       let finalData: GeneratedCpAtpPayload | null = null;
       let modelUsed = "";
-      let usedProvider: "groq" | "openai" | "gemini" = "gemini";
+      let usedProvider: string = "gemini";
       let activeGroqKey = "";
       let activeOpenAiKey = "";
       let activeGeminiKey = "";
+      let activeOllamaConfig: OllamaConfig | null = null;
       const providerErrors: string[] = [];
 
       for (const prov of providerOrder) {
@@ -1013,6 +1059,17 @@ async function startServer() {
           }
           if (finalData) break;
           if (openAiErrMsg) providerErrors.push(`ChatGPT: ${openAiErrMsg}`);
+        } else if (prov === "ollama" && ollamaCfg) {
+          try {
+            const firstPass = await runOllamaCpAtpQuery(ollamaCfg, queryParams);
+            finalData = firstPass.data;
+            modelUsed = firstPass.modelUsed;
+            usedProvider = "ollama";
+            activeOllamaConfig = ollamaCfg;
+            break;
+          } catch (olErr) {
+            providerErrors.push(`Ollama: ${olErr instanceof Error ? olErr.message : String(olErr)}`);
+          }
         } else {
           let geminiErrMsg = "";
           for (const gKey of geminiKeys) {
@@ -1069,13 +1126,15 @@ async function startServer() {
                 ? await runGroqCpAtpQuery(activeGroqKey, fixParams)
                 : usedProvider === "openai" && activeOpenAiKey
                   ? await runOpenAiCpAtpQuery(activeOpenAiKey, fixParams)
-                  : await runGeminiCpAtpQuery(
-                      new GoogleGenAI({
-                        apiKey: activeGeminiKey,
-                        httpOptions: { headers: { "User-Agent": "aistudio-build" } },
-                      }),
-                      fixParams,
-                    );
+                  : usedProvider === "ollama" && activeOllamaConfig
+                    ? await runOllamaCpAtpQuery(activeOllamaConfig, fixParams)
+                    : await runGeminiCpAtpQuery(
+                        new GoogleGenAI({
+                          apiKey: activeGeminiKey || geminiKeys[0] || "",
+                          httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+                        }),
+                        fixParams,
+                      );
             const stillBad = [
               ...findSemesterViolation(fixed.data.items, scope),
               ...(!fixedTopics.length ? findDuplicateLingkup(fixed.data.items) : []),
@@ -1112,48 +1171,53 @@ async function startServer() {
     res.status(404).json({ ok: false, error: "Endpoint API tidak ditemukan." });
   });
 
-  if (process.env.NODE_ENV !== "production") {
-    process.env.DISABLE_HMR = "true";
-    const vite = await import("vite");
-    const viteServer = await vite.createServer({
-      server: {
-        middlewareMode: true,
-        hmr: false,
-        watch: null,
-      },
-      appType: "spa",
-    });
+  async function setupServer() {
+    if (process.env.NODE_ENV !== "production") {
+      process.env.DISABLE_HMR = "true";
+      const vite = await import("vite");
+      const viteServer = await vite.createServer({
+        server: {
+          middlewareMode: true,
+          hmr: false,
+          watch: null,
+        },
+        appType: "spa",
+      });
 
-    app.get("/@vite/client", async (req, res, next) => {
-      try {
-        const result = await viteServer.transformRequest(req.originalUrl);
-        if (!result) return next();
-        const patched = result.code.replace(
-          /const transport = normalizeModuleRunnerTransport\(\(\(\) => \{[\s\S]*?\}\)\(\)\);/,
-          "const transport = normalizeModuleRunnerTransport({ connect() {}, disconnect() {}, send() {} });",
-        );
-        res.setHeader("Content-Type", "application/javascript; charset=utf-8");
-        res.send(patched);
-      } catch (err) {
-        next(err);
+      app.get("/@vite/client", async (req, res, next) => {
+        try {
+          const result = await viteServer.transformRequest(req.originalUrl);
+          if (!result) return next();
+          const patched = result.code.replace(
+            /const transport = normalizeModuleRunnerTransport\(\(\(\) => \{[\s\S]*?\}\)\(\)\);/,
+            "const transport = normalizeModuleRunnerTransport({ connect() {}, disconnect() {}, send() {} });",
+          );
+          res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+          res.send(patched);
+        } catch (err) {
+          next(err);
+        }
+      });
+
+      app.use(viteServer.middlewares);
+    } else {
+      const distPath = path.resolve(__dirname, "dist");
+      if (fs.existsSync(distPath)) {
+        app.use(express.static(distPath));
+        app.get("*", (_req, res) => {
+          res.sendFile(path.join(distPath, "index.html"));
+        });
       }
-    });
+    }
 
-    app.use(viteServer.middlewares);
-  } else {
-    const distPath = path.resolve(__dirname, "dist");
-    if (fs.existsSync(distPath)) {
-      app.use(express.static(distPath));
-      app.get("*", (_req, res) => {
-        res.sendFile(path.join(distPath, "index.html"));
+    if (!process.env.VERCEL) {
+      const PORT = 3000;
+      app.listen(PORT, "0.0.0.0", () => {
+        console.log(`Server Daftar Nilai RDM berjalan pada http://localhost:${PORT}`);
       });
     }
   }
 
-  const PORT = 3000;
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server Daftar Nilai RDM berjalan pada http://localhost:${PORT}`);
-  });
-}
+  setupServer();
 
-startServer();
+export default app;
