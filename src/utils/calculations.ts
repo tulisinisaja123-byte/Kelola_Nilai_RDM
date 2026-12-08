@@ -74,7 +74,7 @@ export function applyColumnKatrol(
         out = tMin + ((num - minRaw) / (maxRaw - minRaw)) * (tMax - tMin);
       }
     }
-    return Math.round(Math.max(0, Math.min(100, out)) * 10) / 10;
+    return Math.floor(Math.max(0, Math.min(100, out)));
   });
 }
 
@@ -170,16 +170,16 @@ export function computeClassRows(
       }
     }
     const avgSum =
-      filledSum.length > 0 ? filledSum.reduce((a, b) => a + b, 0) / filledSum.length : null;
+      filledSum.length > 0 ? Math.round(filledSum.reduce((a, b) => a + b, 0) / filledSum.length) : null;
     const effSas = effSasCol[idx];
 
     let naAwal: number | null = null;
     if (avgSum !== null && effSas !== null && !Number.isNaN(Number(effSas))) {
-      naAwal = (avgSum * bSum + Number(effSas) * bSas) / totalBobot;
+      naAwal = Math.round((avgSum * bSum + Number(effSas) * bSas) / totalBobot);
     } else if (avgSum !== null) {
       naAwal = avgSum;
     } else if (effSas !== null && !Number.isNaN(Number(effSas))) {
-      naAwal = Number(effSas);
+      naAwal = Math.round(Number(effSas));
     }
 
     return {

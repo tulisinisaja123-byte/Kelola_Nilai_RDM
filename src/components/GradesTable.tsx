@@ -1098,7 +1098,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                     })}
 
                     <td className={`py-1 px-1 border-r border-slate-200 text-center font-bold text-blue-700 bg-blue-50/30 ${numFontCls}`}>
-                      {r.avgSum !== null ? r.avgSum.toFixed(1) : "-"}
+                      {r.avgSum !== null ? r.avgSum : "-"}
                     </td>
 
                     <td
@@ -1110,7 +1110,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                         value={sasEff}
                         row={rIdx}
                         col={sasCol}
-                        step={0.1}
+                        step={1}
                         title={sasKatrolled ? `SAS asli: ${sasRaw} → Dikatrol: ${sasEff}` : ""}
                         onMouseDown={(e) => handleCellMouseDown(e, rIdx, sasCol)}
                         onMouseEnter={() => handleCellMouseEnter(rIdx, sasCol)}
@@ -1127,7 +1127,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                     </td>
 
                     <td className={`py-1 px-1 border-r border-slate-200 text-center font-semibold text-slate-600 ${numFontCls}`}>
-                      {r.naAwal !== null ? r.naAwal.toFixed(1) : "-"}
+                      {r.naAwal !== null ? r.naAwal : "-"}
                     </td>
                     <td
                       className={`py-1 px-1 border-r border-slate-200 text-center font-extrabold ${naColorCls} bg-emerald-50/40 ${
