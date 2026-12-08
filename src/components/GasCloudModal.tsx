@@ -191,8 +191,9 @@ export const GasCloudModal: React.FC<GasCloudModalProps> = ({
               <li>
                 <strong>(Opsional untuk Generator AI):</strong> Di <code>script.google.com</code>, buka{" "}
                 <strong>Setelan Proyek (ikon ⚙️)</strong> → <strong>Properti Skrip (Script Properties)</strong>, lalu
-                tambahkan salah satu API key Anda: <code>GROQ_API_KEY</code>, <code>OPENAI_API_KEY</code>, atau{" "}
-                <code>GEMINI_API_KEY</code>.
+                tambahkan salah satu kredensial AI Anda: <code>GROQ_API_KEY</code>, <code>OPENAI_API_KEY</code>,{" "}
+                <code>GEMINI_API_KEY</code>, atau untuk Ollama tambahkan <code>OLLAMA_BASE_URL</code> (beserta{" "}
+                <code>OLLAMA_MODEL</code>, mis. <code>llama3.1</code>).
               </li>
               <li>
                 Klik <strong>Terapkan (Deploy)</strong> → <strong>Deployment baru</strong> (atau{" "}
@@ -206,11 +207,18 @@ export const GasCloudModal: React.FC<GasCloudModalProps> = ({
               </li>
             </ol>
 
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 leading-relaxed">
-              <strong>💡 Jika muncul peringatan &ldquo;Google hasn&apos;t verified this app&rdquo;:</strong> Itu{" "}
-              <strong>normal &amp; aman</strong> karena skrip tersebut Anda buat sendiri di akun Google Anda untuk
-              menyimpan cadangan ke Drive pribadi Anda. Klik <strong>Advanced (Lanjutan)</strong> →{" "}
-              <strong>Go to ... (unsafe)</strong> → <strong>Allow / Continue (Izinkan)</strong>.
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 leading-relaxed space-y-1">
+              <p>
+                <strong>💡 Jika muncul peringatan &ldquo;Google hasn&apos;t verified this app&rdquo;:</strong> Itu{" "}
+                <strong>normal &amp; aman</strong> karena skrip tersebut Anda buat sendiri di akun Google Anda. Klik{" "}
+                <strong>Advanced (Lanjutan)</strong> → <strong>Go to ... (unsafe)</strong> →{" "}
+                <strong>Allow / Continue (Izinkan)</strong>.
+              </p>
+              <p>
+                <strong>🔑 Jika memperbarui skrip lama untuk fitur AI:</strong> Di editor <code>script.google.com</code>,
+                pilih fungsi <code>otorisasiIzinSekarang</code> lalu klik <strong>Jalankan (Run)</strong> sekali agar
+                izin koneksi eksternal (<code>UrlFetchApp</code>) disetujui, baru deploy <strong>Versi Baru</strong>.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end pt-1">

@@ -608,6 +608,31 @@ function rdmPatchCell(xml: string, coord: string, kind: "text" | "number", value
   return xml;
 }
 
+function rdmGetDropdownOptionsForCell(xml: string, coord: string): string[] {
+  const dvRe = /<dataValidation\b([^>]*)>([\s\S]*?)<\/dataValidation>/g;
+  const coordUpper = coord.toUpperCase();
+  const sqrefMatchRe = new RegExp(`(?:^|\\s)${coordUpper}(?::${coordUpper})?(?:\\s|$)`, "i");
+  let m: RegExpExecArray | null;
+  while ((m = dvRe.exec(xml))) {
+    const attrs = m[1] || "";
+    const body = m[2] || "";
+    if (!/\btype="list"/i.test(attrs)) continue;
+    const sqrefMatch = /\bsqref="([^"]*)"/i.exec(attrs);
+    if (!sqrefMatch || !sqrefMatchRe.test(sqrefMatch[1].trim())) continue;
+    const fMatch = /<formula1\b[^>]*>([\s\S]*?)<\/formula1>/i.exec(body);
+    if (!fMatch) continue;
+    const decoded = rdmDecodeXmlEntities(fMatch[1]).trim();
+    if (decoded.startsWith('"') && decoded.endsWith('"') && decoded.length >= 2) {
+      return decoded
+        .slice(1, -1)
+        .split(",")
+        .map((opt) => opt.trim())
+        .filter(Boolean);
+    }
+  }
+  return [];
+}
+
 export async function fillRdmTemplate(
   state: RdmAppState,
   arrayBuffer: ArrayBuffer,
@@ -645,9 +670,32 @@ export async function fillRdmTemplate(
     if (!sheetZipFile) return;
     let xml = await sheetZipFile.async("string");
 
-    const currentB2 = rdmGetCellText(xml, sharedStrings, "B2");
-    if (!currentB2) {
-      const label = templateType === "sumatif" ? `SUM ${columnIndex + 1}` : `SAS ${state.semester || ""}`.trim();
+    const currentB2 = rdmGetCellText(xml, sharedStrings, "B2").trim();
+    const b2Options = rdmGetDropdownOptionsForCell(xml, "B2");
+    const isInvalidCurrentB2 =
+      !currentB2 ||
+      (templateType === "sas" && /^SAS\s*(ganjil|genap)$/i.test(currentB2)) ||
+      (b2Options.length > 0 && !b2Options.includes(currentB2));
+
+    if (isInvalidCurrentB2) {
+      let label: string;
+      if (templateType === "sumatif") {
+        const expected = `SUM ${columnIndex + 1}`;
+        label = b2Options.find((opt) => opt.toUpperCase() === expected) || expected;
+      } else {
+        const sheetNumMatch = /^SAS\s*(\d+)$/i.exec(sheetName.trim());
+        const fallbackSas = sheetNumMatch ? `SAS ${sheetNumMatch[1]}` : "SAS 1";
+        if (b2Options.length === 1) {
+          label = b2Options[0];
+        } else if (b2Options.length > 1) {
+          label =
+            b2Options.find((opt) => opt.toUpperCase() === fallbackSas.toUpperCase()) ||
+            b2Options.find((opt) => /\b1\b/.test(opt)) ||
+            b2Options[0];
+        } else {
+          label = fallbackSas;
+        }
+      }
       xml = rdmPatchCell(xml, "B2", "text", label);
     }
     if (templateType === "sumatif") {

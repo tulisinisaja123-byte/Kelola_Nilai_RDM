@@ -71,14 +71,16 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
     groq: boolean;
     openai: boolean;
     gemini: boolean;
+    ollama: boolean;
   }>({
     groq: false,
     openai: false,
     gemini: false,
+    ollama: false,
   });
   const [openaiInvalidFormat, setOpenaiInvalidFormat] = useState(false);
   const [apiEndpointMissing, setApiEndpointMissing] = useState(false);
-  const [selectedProvider, setSelectedProvider] = useState<"auto" | "groq" | "openai" | "gemini">("auto");
+  const [selectedProvider, setSelectedProvider] = useState<"auto" | "groq" | "openai" | "gemini" | "ollama">("auto");
   const [isLoading, setIsLoading] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
 
@@ -166,10 +168,11 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
         groq: Boolean(srv?.providers?.groq),
         openai: Boolean(srv?.providers?.openai),
         gemini: Boolean(srv?.providers?.gemini),
+        ollama: Boolean(srv?.providers?.ollama),
       };
 
       let gasAvail = false;
-      let gasProvs = { groq: false, openai: false, gemini: false };
+      let gasProvs = { groq: false, openai: false, gemini: false, ollama: false };
       if (gas) {
         if (gas.ok) {
           gasAvail = Boolean(gas.res.available);
@@ -177,6 +180,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
             groq: Boolean(gas.res.providers?.groq),
             openai: Boolean(gas.res.providers?.openai),
             gemini: Boolean(gas.res.providers?.gemini),
+            ollama: Boolean(gas.res.providers?.ollama),
           };
           if (!gasAvail) {
             setGasNeedsKey(true);
@@ -210,10 +214,16 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
         groq: (srvAvail && srvProvs.groq) || (gasAvail && gasProvs.groq),
         openai: (srvAvail && srvProvs.openai) || (gasAvail && gasProvs.openai),
         gemini: (srvAvail && srvProvs.gemini) || (gasAvail && gasProvs.gemini),
+        ollama: (srvAvail && srvProvs.ollama) || (gasAvail && gasProvs.ollama),
       };
       setAvailableProviders(mergedProvs);
 
-      const activeCount = [mergedProvs.groq, mergedProvs.openai, mergedProvs.gemini].filter(Boolean).length;
+      const activeCount = [
+        mergedProvs.groq,
+        mergedProvs.openai,
+        mergedProvs.gemini,
+        mergedProvs.ollama,
+      ].filter(Boolean).length;
       if (activeCount > 1) {
         setSelectedProvider("auto");
       } else if (mergedProvs.groq) {
@@ -222,6 +232,8 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
         setSelectedProvider("openai");
       } else if (mergedProvs.gemini) {
         setSelectedProvider("gemini");
+      } else if (mergedProvs.ollama) {
+        setSelectedProvider("ollama");
       } else {
         setSelectedProvider("auto");
       }
@@ -331,21 +343,27 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
         window.clearTimeout(timeoutId);
       }
 
-      if (resData.ok === false) {
-        const rawErr = String(resData.error || "Gagal memanggil server AI");
-        if (rawErr.includes(" | ")) {
-          throw new Error(`Semua mesin AI gagal merespons — ${rawErr}`);
+      const formatAiError = (rawErr: string): string => {
+        if (/script\.external_request|UrlFetchApp\.fetch/i.test(rawErr)) {
+          return "Apps Script belum mendapat izin akses internet eksternal (script.external_request). Buka script.google.com → pilih fungsi 'otorisasiIzinSekarang' lalu klik 'Jalankan (Run)' sekali di editor → setujui 'Tinjau Izin / Allow', lalu klik 'Terapkan → Kelola Deployment → Edit → Versi Baru'.";
         }
         if (/insufficient_quota|exceeded your current quota|no credits remaining|429|RESOURCE_EXHAUSTED/i.test(rawErr)) {
-          throw new Error(`Kuota/kredit API AI habis (${rawErr}). Periksa billing atau ganti API Key.`);
+          return `Kuota atau kredit API AI habis (${rawErr}). Silakan isi saldo billing atau gunakan API Key gratis dari Groq (GROQ_API_KEY) / Google Gemini (GEMINI_API_KEY) di Properti Skrip Apps Script.`;
         }
         if (/503|UNAVAILABLE|high demand|overloaded/i.test(rawErr)) {
-          throw new Error("Server AI pusat sedang mengalami kepadatan sementara (503). Silakan klik Coba Lagi beberapa saat lagi.");
+          return "Server AI pusat sedang mengalami kepadatan sementara (503). Silakan klik Coba Lagi beberapa saat lagi.";
         }
         if (/invalid_api_key|incorrect api key|403|401|API_KEY_INVALID|PERMISSION_DENIED/i.test(rawErr)) {
-          throw new Error(`API Key AI tidak valid atau belum aktif (${rawErr}).`);
+          return `API Key AI tidak valid atau belum aktif (${rawErr}).`;
         }
-        throw new Error(rawErr);
+        if (rawErr.includes(" | ")) {
+          return `Semua mesin AI gagal merespons — ${rawErr}`;
+        }
+        return rawErr;
+      };
+
+      if (resData.ok === false) {
+        throw new Error(formatAiError(String(resData.error || "Gagal memanggil server AI")));
       }
 
       const payload = resData?.data || resData;
@@ -389,12 +407,23 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
       setResultBadge(`AI ONLINE (${modelUsed}) • ${cleanMapel} ${cleanKelas}`);
       setHasGenerated(true);
     } catch (err) {
-      const msg =
+      const rawMsg =
         err instanceof DOMException && err.name === "AbortError"
           ? "Waktu tunggu server AI habis (timeout). Silakan coba lagi."
           : err instanceof Error
             ? err.message
             : String(err);
+      let msg = rawMsg;
+      if (/script\.external_request|UrlFetchApp\.fetch/i.test(rawMsg)) {
+        msg =
+          "Apps Script belum mendapat izin akses internet eksternal (script.external_request). Buka script.google.com → pilih fungsi 'otorisasiIzinSekarang' (atau 'doGet') di toolbar atas lalu klik 'Jalankan (Run)' sekali → setujui 'Tinjau Izin / Allow', lalu klik 'Terapkan → Kelola Deployment → Edit → Versi Baru'.";
+      } else if (/insufficient_quota|exceeded your current quota|no credits remaining|429|RESOURCE_EXHAUSTED/i.test(rawMsg)) {
+        msg = `Kuota atau kredit API AI habis (${rawMsg}). Gunakan API Key Groq (GROQ_API_KEY) atau Google Gemini (GEMINI_API_KEY) di Properti Skrip Apps Script, atau isi saldo OpenAI.`;
+      } else if (/503|UNAVAILABLE|high demand|overloaded/i.test(rawMsg)) {
+        msg = "Server AI pusat sedang mengalami kepadatan sementara (503). Silakan klik Coba Lagi beberapa saat lagi.";
+      } else if (/invalid_api_key|incorrect api key|403|401|API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMsg)) {
+        msg = `API Key AI tidak valid atau belum aktif (${rawMsg}).`;
+      }
       setErrorMsg(msg);
       setHasGenerated(false);
     } finally {
@@ -468,7 +497,9 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                       ? "ChatGPT Online Siap"
                       : selectedProvider === "gemini"
                         ? "Gemini Online Siap"
-                        : "AI Online Siap"
+                        : selectedProvider === "ollama"
+                          ? "Ollama Siap"
+                          : "AI Online Siap"
                 : isOnline && serverAiAvailable === null
                   ? "Mengecek AI..."
                   : !isOnline
@@ -515,7 +546,9 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                           ? "ChatGPT (OpenAI) Online Siap"
                           : selectedProvider === "gemini"
                             ? "Gemini AI Online Siap"
-                            : "AI Online Siap (Otomatis)"}
+                            : selectedProvider === "ollama"
+                              ? "Ollama AI Siap"
+                              : "AI Online Siap (Otomatis)"}
                     </b>{" "}
                     — Terhubung ke{" "}
                     {gasAiAvailable && (!serverDirectAvailable || aiTransport === "gas")
@@ -525,6 +558,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                       availableProviders.groq ? "Groq" : "",
                       availableProviders.openai ? "ChatGPT" : "",
                       availableProviders.gemini ? "Gemini" : "",
+                      availableProviders.ollama ? "Ollama" : "",
                     ]
                       .filter(Boolean)
                       .join(" / ") || "AI"}
@@ -549,7 +583,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                     {gasEndpointNeedsUpdate
                       ? "Apps Script Anda sudah terhubung, tetapi masih versi lama. Salin kode Apps Script terbaru lalu Deploy sebagai Versi Baru dan isi API Key di Properti Skrip."
                       : gasNeedsKey
-                        ? "Apps Script sudah siap, tinggal tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY di Setelan Proyek -> Properti Skrip pada script.google.com."
+                        ? "Apps Script sudah siap, tinggal tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL di Setelan Proyek -> Properti Skrip pada script.google.com."
                         : apiEndpointMissing
                           ? "Server /api belum aktif di host ini. Anda bisa menghubungkan AI langsung via Google Apps Script (klik tombol di kanan) agar berjalan di mana saja."
                           : openaiInvalidFormat
@@ -574,18 +608,27 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   </select>
                 </div>
               )}
-              {isOnline && [availableProviders.groq, availableProviders.openai, availableProviders.gemini].filter(Boolean).length > 1 && (
+              {isOnline &&
+                [
+                  availableProviders.groq,
+                  availableProviders.openai,
+                  availableProviders.gemini,
+                  availableProviders.ollama,
+                ].filter(Boolean).length > 1 && (
                 <div className="flex items-center gap-1.5">
                   <span className="font-semibold text-emerald-900">Mesin AI:</span>
                   <select
                     value={selectedProvider}
-                    onChange={(e) => setSelectedProvider(e.target.value as "auto" | "groq" | "openai" | "gemini")}
+                    onChange={(e) =>
+                      setSelectedProvider(e.target.value as "auto" | "groq" | "openai" | "gemini" | "ollama")
+                    }
                     className="border border-emerald-300 bg-white text-slate-800 font-bold rounded-md px-2 py-0.5 text-[11px] outline-none"
                   >
                     <option value="auto">Otomatis (Prioritas Aktif)</option>
                     {availableProviders.groq && <option value="groq">Groq AI</option>}
                     {availableProviders.openai && <option value="openai">ChatGPT (OpenAI)</option>}
                     {availableProviders.gemini && <option value="gemini">Google Gemini</option>}
+                    {availableProviders.ollama && <option value="ollama">Ollama</option>}
                   </select>
                 </div>
               )}

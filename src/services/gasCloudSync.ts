@@ -14,12 +14,13 @@ export interface GasAiProviders {
   groq: boolean;
   openai: boolean;
   gemini: boolean;
+  ollama?: boolean;
 }
 
 export interface GasAiStatusResult {
   ok: boolean;
   available: boolean;
-  activeProvider: "groq" | "openai" | "gemini" | null;
+  activeProvider: "groq" | "openai" | "gemini" | "ollama" | null;
   providers: GasAiProviders;
   scriptVersion?: string;
 }
@@ -123,6 +124,10 @@ export function buildGoogleAppsScriptCode(secretKey: string): string {
 //    - Jalankan sebagai (Execute as): Saya (Me)
 //    - Yang memiliki akses (Who has access): Siapa saja (Anyone)
 // 5. Klik Terapkan -> Izinkan akses Google Drive & koneksi eksternal -> Salin URL Web App
+// 6. PENTING jika memperbarui skrip lama (muncul error UrlFetchApp / script.external_request):
+//    Di editor script.google.com, pilih fungsi "otorisasiIzinSekarang" di toolbar atas
+//    lalu klik tombol "Jalankan (Run)" sekali untuk menyetujui izin koneksi eksternal,
+//    kemudian Deploy -> Kelola Deployment -> Edit -> Versi Baru -> Terapkan.
 // ============================================================
 
 var SECRET_KEY = "${safeSecret}";
@@ -133,6 +138,15 @@ var FILE_NAME = "rdm_nilai_cloud.json";
 var GROQ_API_KEY_FALLBACK = "";
 var OPENAI_API_KEY_FALLBACK = "";
 var GEMINI_API_KEY_FALLBACK = "";
+var OLLAMA_BASE_URL_FALLBACK = ""; // Contoh: https://xxx.trycloudflare.com atau https://ollama.com/v1
+var OLLAMA_MODEL_FALLBACK = "llama3.1";
+var OLLAMA_API_KEY_FALLBACK = "";
+
+function otorisasiIzinSekarang() {
+  DriveApp.getRootFolder().getName();
+  UrlFetchApp.fetch("https://www.googleapis.com", { muteHttpExceptions: true });
+  Logger.log("Izin Google Drive dan koneksi eksternal (UrlFetchApp) sudah aktif!");
+}
 
 function jsonOut(obj) {
   return ContentService
@@ -169,10 +183,25 @@ function getAiKeys_() {
   var groq = getProp_("GROQ_API_KEY", GROQ_API_KEY_FALLBACK);
   var openai = getProp_("OPENAI_API_KEY", OPENAI_API_KEY_FALLBACK) || getProp_("CHATGPT_API_KEY", "");
   var gemini = getProp_("GEMINI_API_KEY", GEMINI_API_KEY_FALLBACK) || getProp_("GOOGLE_API_KEY", "");
+  var ollamaUrl = getProp_("OLLAMA_BASE_URL", OLLAMA_BASE_URL_FALLBACK) || getProp_("OLLAMA_URL", "");
+  var ollamaModel = getProp_("OLLAMA_MODEL", OLLAMA_MODEL_FALLBACK) || getProp_("OLLAMA_MODEL_NAME", "llama3.1");
+  var ollamaKey = getProp_("OLLAMA_API_KEY", OLLAMA_API_KEY_FALLBACK) || "ollama";
   if (groq.indexOf("AIza") === 0 || groq.indexOf("sk-") === 0) groq = "";
   if (openai && openai.indexOf("sk-") !== 0) openai = "";
   if (gemini && (gemini.indexOf("sk-") === 0 || gemini.indexOf("gsk_") === 0)) gemini = "";
-  return { groq: groq, openai: openai, gemini: gemini };
+  if (ollamaUrl) {
+    if (ollamaUrl.slice(-3) !== "/v1") {
+      ollamaUrl = ollamaUrl.slice(-1) === "/" ? (ollamaUrl + "v1") : (ollamaUrl + "/v1");
+    }
+  }
+  return {
+    groq: groq,
+    openai: openai,
+    gemini: gemini,
+    ollamaUrl: ollamaUrl,
+    ollamaModel: ollamaModel,
+    ollamaKey: ollamaKey
+  };
 }
 
 function getGasAiStatus_() {
@@ -180,17 +209,19 @@ function getGasAiStatus_() {
   var groqAvail = Boolean(keys.groq);
   var openaiAvail = Boolean(keys.openai);
   var geminiAvail = Boolean(keys.gemini);
-  var available = groqAvail || openaiAvail || geminiAvail;
+  var ollamaAvail = Boolean(keys.ollamaUrl);
+  var available = groqAvail || openaiAvail || geminiAvail || ollamaAvail;
   return {
     ok: true,
     available: available,
-    activeProvider: groqAvail ? "groq" : openaiAvail ? "openai" : geminiAvail ? "gemini" : null,
+    activeProvider: groqAvail ? "groq" : openaiAvail ? "openai" : geminiAvail ? "gemini" : ollamaAvail ? "ollama" : null,
     providers: {
       groq: groqAvail,
       openai: openaiAvail,
-      gemini: geminiAvail
+      gemini: geminiAvail,
+      ollama: ollamaAvail
     },
-    scriptVersion: "2.0-ai"
+    scriptVersion: "2.1-ai"
   };
 }
 
@@ -306,37 +337,99 @@ function buildPrompts_(body) {
   return { systemPrompt: systemPrompt, userPrompt: userPrompt, style: style, isKbc: isKbc };
 }
 
+function fetchGroqModelsGas_(apiKey) {
+  var preferred = [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3-32b",
+    "openai/gpt-oss-20b",
+    "llama-3.3-70b-versatile",
+    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "moonshotai/kimi-k2-instruct",
+    "llama-3.1-8b-instant"
+  ];
+  var activeIds = [];
+  try {
+    var resp = UrlFetchApp.fetch("https://api.groq.com/openai/v1/models", {
+      method: "get",
+      headers: { Authorization: "Bearer " + apiKey },
+      muteHttpExceptions: true
+    });
+    if (resp.getResponseCode() >= 200 && resp.getResponseCode() < 300) {
+      var parsed = JSON.parse(resp.getContentText());
+      var list = parsed && parsed.data ? parsed.data : [];
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (m && m.active !== false && typeof m.id === "string") {
+          var id = String(m.id);
+          if (!/whisper|tts|orpheus|guard|safeguard|embed|allam/i.test(id)) {
+            activeIds.push(id);
+          }
+        }
+      }
+    }
+  } catch (e) {}
+
+  if (activeIds.length === 0) {
+    return preferred.slice(0, 5);
+  }
+  var ranked = [];
+  for (var j = 0; j < preferred.length; j++) {
+    if (activeIds.indexOf(preferred[j]) >= 0 && ranked.indexOf(preferred[j]) < 0) {
+      ranked.push(preferred[j]);
+    }
+  }
+  for (var k = 0; k < activeIds.length; k++) {
+    if (ranked.indexOf(activeIds[k]) < 0) {
+      ranked.push(activeIds[k]);
+    }
+  }
+  return ranked.slice(0, 5);
+}
+
 function callOpenAiCompat_(endpointUrl, apiKey, providerLabel, models, systemPrompt, userPrompt) {
   var errs = [];
   for (var i = 0; i < models.length; i++) {
     var model = models[i];
-    var resp = UrlFetchApp.fetch(endpointUrl, {
-      method: "post",
-      contentType: "application/json",
-      headers: { Authorization: "Bearer " + apiKey },
-      muteHttpExceptions: true,
-      payload: JSON.stringify({
+    var modes = [true, false];
+    for (var mIdx = 0; mIdx < modes.length; mIdx++) {
+      var useJson = modes[mIdx];
+      var payloadObj = {
         model: model,
         temperature: 0.25,
-        response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
         ]
-      })
-    });
-    var code = resp.getResponseCode();
-    var text = resp.getContentText();
-    if (code >= 200 && code < 300) {
-      var json = JSON.parse(text);
-      var raw = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || "";
-      var parsed = parseLooseJson_(raw);
-      if (parsed && parsed.cp && Array.isArray(parsed.items) && parsed.items.length > 0) {
-        return { data: parsed, modelUsed: providerLabel + " " + model };
+      };
+      if (useJson) {
+        payloadObj.response_format = { type: "json_object" };
       }
-      errs.push(model + ": JSON tidak valid");
-    } else {
-      errs.push(model + " (" + code + "): " + text.slice(0, 140));
+      var resp = UrlFetchApp.fetch(endpointUrl, {
+        method: "post",
+        contentType: "application/json",
+        headers: { Authorization: "Bearer " + apiKey },
+        muteHttpExceptions: true,
+        payload: JSON.stringify(payloadObj)
+      });
+      var code = resp.getResponseCode();
+      var text = resp.getContentText();
+      if (code >= 200 && code < 300) {
+        var json = JSON.parse(text);
+        var raw = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || "";
+        var parsed = parseLooseJson_(raw);
+        if (parsed && parsed.cp && Array.isArray(parsed.items) && parsed.items.length > 0) {
+          return { data: parsed, modelUsed: providerLabel + " " + model };
+        }
+        errs.push(model + ": JSON tidak valid");
+        break;
+      } else {
+        if (code === 400 && useJson && /response_format|json/i.test(text)) {
+          continue;
+        }
+        errs.push(model + " (" + code + "): " + text.slice(0, 140));
+        break;
+      }
     }
   }
   throw new Error(providerLabel + ": " + errs.join("; "));
@@ -379,11 +472,11 @@ function callGeminiGas_(apiKey, systemPrompt, userPrompt) {
 
 function handleGenerateTpGas_(body) {
   var keys = getAiKeys_();
-  if (!keys.groq && !keys.openai && !keys.gemini) {
+  if (!keys.groq && !keys.openai && !keys.gemini && !keys.ollamaUrl) {
     return {
       ok: false,
       code: "NO_API_KEY",
-      error: "API Key AI belum diisi di Google Apps Script. Buka script.google.com -> Setelan Proyek -> Properti Skrip, lalu tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY."
+      error: "API Key AI belum diisi di Google Apps Script. Buka script.google.com -> Setelan Proyek -> Properti Skrip, lalu tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL."
     };
   }
   var requested = String(body.provider || "auto").toLowerCase();
@@ -391,14 +484,16 @@ function handleGenerateTpGas_(body) {
   var order = requested === "groq" ? ["groq"]
     : requested === "openai" ? ["openai"]
     : requested === "gemini" ? ["gemini"]
-    : ["groq", "openai", "gemini"];
+    : requested === "ollama" ? ["ollama"]
+    : ["groq", "openai", "gemini", "ollama"];
 
   var errs = [];
   for (var i = 0; i < order.length; i++) {
     var p = order[i];
     try {
       if (p === "groq" && keys.groq) {
-        var r1 = callOpenAiCompat_("https://api.groq.com/openai/v1/chat/completions", keys.groq, "Groq", ["llama-3.3-70b-versatile", "meta-llama/llama-4-maverick-17b-128e-instruct", "llama-3.1-8b-instant"], prompts.systemPrompt, prompts.userPrompt);
+        var groqModels = fetchGroqModelsGas_(keys.groq);
+        var r1 = callOpenAiCompat_("https://api.groq.com/openai/v1/chat/completions", keys.groq, "Groq", groqModels, prompts.systemPrompt, prompts.userPrompt);
         return { ok: true, provider: "groq", modelUsed: r1.modelUsed + " via Apps Script", data: sanitizePayload_(r1.data, prompts.style, prompts.isKbc) };
       }
       if (p === "openai" && keys.openai) {
@@ -408,6 +503,13 @@ function handleGenerateTpGas_(body) {
       if (p === "gemini" && keys.gemini) {
         var r3 = callGeminiGas_(keys.gemini, prompts.systemPrompt, prompts.userPrompt);
         return { ok: true, provider: "gemini", modelUsed: r3.modelUsed + " via Apps Script", data: sanitizePayload_(r3.data, prompts.style, prompts.isKbc) };
+      }
+      if (p === "ollama" && keys.ollamaUrl) {
+        if (/localhost|127\\.0\\.0\\.1/i.test(keys.ollamaUrl)) {
+          throw new Error("Ollama: Apps Script di cloud tidak dapat mengakses localhost. Gunakan URL tunnel HTTPS (mis. Cloudflare Tunnel / ngrok) atau Ollama Cloud di OLLAMA_BASE_URL.");
+        }
+        var r4 = callOpenAiCompat_(keys.ollamaUrl + "/chat/completions", keys.ollamaKey, "Ollama", [keys.ollamaModel], prompts.systemPrompt, prompts.userPrompt);
+        return { ok: true, provider: "ollama", modelUsed: r4.modelUsed + " via Apps Script", data: sanitizePayload_(r4.data, prompts.style, prompts.isKbc) };
       }
     } catch (err) {
       errs.push(String(err));
