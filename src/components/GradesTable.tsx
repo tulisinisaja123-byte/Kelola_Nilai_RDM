@@ -606,6 +606,9 @@ export const GradesTable: React.FC<GradesTableProps> = ({
       if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
 
       e.preventDefault();
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
       const maxC = sumatifCount + 1;
       const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => l !== "");
       const updates: Array<{ r: number; c: number; val: number | null }> = [];
