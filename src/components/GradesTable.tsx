@@ -815,7 +815,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
       </tr>
       <tr id="sumatifSubHeaderRow">
         {Array.from({ length: sumatifCount }, (_, i) => {
-          const tpDesc = classSettings.tps?.[i] || `Sumatif ${i + 1}`;
+          const tpDesc = classSettings.tps?.[i] || `SUM ${i + 1}`;
           const kCfg = classSettings.colKatrol?.[`s_${i}`];
           const hasKatrol = kCfg && kCfg.mode !== "none";
           const customW = colWidths?.[`s_${i}`];

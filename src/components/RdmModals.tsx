@@ -51,7 +51,7 @@ export const ColKatrolModal: React.FC<ColKatrolModalProps> = ({
 
   if (!open || !colKey) return null;
 
-  const label = colKey === "sas" ? "SAS" : `Sumatif ${Number(colKey.split("_")[1]) + 1}`;
+  const label = colKey === "sas" ? "SAS" : `SUM ${Number(colKey.split("_")[1]) + 1}`;
 
   return (
     <div

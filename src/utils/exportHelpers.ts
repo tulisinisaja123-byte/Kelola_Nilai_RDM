@@ -647,7 +647,7 @@ export async function fillRdmTemplate(
 
     const currentB2 = rdmGetCellText(xml, sharedStrings, "B2");
     if (!currentB2) {
-      const label = templateType === "sumatif" ? `Sumatif ${columnIndex + 1}` : `SAS ${state.semester || ""}`.trim();
+      const label = templateType === "sumatif" ? `SUM ${columnIndex + 1}` : `SAS ${state.semester || ""}`.trim();
       xml = rdmPatchCell(xml, "B2", "text", label);
     }
     if (templateType === "sumatif") {
