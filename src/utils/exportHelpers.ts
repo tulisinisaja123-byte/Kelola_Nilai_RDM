@@ -313,7 +313,7 @@ export function downloadImportTemplateExcel(state: RdmAppState): string {
   const students = state.classStudents[classId] || [];
 
   const headers = ["NO", "NAMA SISWA"];
-  for (let i = 1; i <= sumatifCount; i++) headers.push(`SUMATIF ${i}`);
+  for (let i = 1; i <= sumatifCount; i++) headers.push(`SUM ${i}`);
   headers.push("SAS", "NILAI SMT LALU");
 
   const aoa: Array<Array<string | number>> = [headers];
@@ -354,7 +354,7 @@ export function downloadImportTemplateCsv(state: RdmAppState): string {
   const students = state.classStudents[classId] || [];
 
   const headers = ["NO", "NAMA SISWA"];
-  for (let i = 1; i <= sumatifCount; i++) headers.push(`SUMATIF ${i}`);
+  for (let i = 1; i <= sumatifCount; i++) headers.push(`SUM ${i}`);
   headers.push("SAS", "NILAI SMT LALU");
 
   const lines = [headers.join(",")];
@@ -389,7 +389,7 @@ export function parseSpreadsheetRowsToClass(
   let headerRowIdx = 0;
   for (let r = 0; r < Math.min(10, rowsAoa.length); r++) {
     const joined = rowsAoa[r].map((c) => String(c || "").toUpperCase()).join("|");
-    if (joined.includes("NAMA") || joined.includes("SUMATIF")) {
+    if (joined.includes("NAMA") || joined.includes("SUMATIF") || joined.includes("SUM ")) {
       headerRowIdx = r;
       break;
     }
@@ -407,7 +407,7 @@ export function parseSpreadsheetRowsToClass(
 
   const sumatifIndices: number[] = [];
   headerCells.forEach((h, idx) => {
-    if (h.includes("SUMATIF") || /^S\d+$/.test(h) || /^TP\s*\d+$/.test(h)) {
+    if (h.includes("SUMATIF") || h.startsWith("SUM ") || /^S\d+$/.test(h) || /^TP\s*\d+$/.test(h)) {
       sumatifIndices.push(idx);
     }
   });
