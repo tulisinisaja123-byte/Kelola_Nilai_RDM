@@ -63,6 +63,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
     gemini: false,
   });
   const [openaiInvalidFormat, setOpenaiInvalidFormat] = useState(false);
+  const [apiEndpointMissing, setApiEndpointMissing] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<"auto" | "groq" | "openai" | "gemini">("auto");
   const [isLoading, setIsLoading] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
@@ -113,16 +114,22 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
       return;
     }
     setServerAiAvailable(null);
+    setApiEndpointMissing(false);
     let cancelled = false;
     fetch("/api/gemini/status", { cache: "no-store" })
       .then(async (r) => {
-        if (!r.ok) return { available: false };
+        if (!r.ok) {
+          return { available: false, __endpointMissing: true };
+        }
         const ct = r.headers.get("content-type") || "";
-        if (!ct.includes("application/json")) return { available: false };
+        if (!ct.includes("application/json")) {
+          return { available: false, __endpointMissing: true };
+        }
         return r.json();
       })
       .then((d) => {
         if (cancelled) return;
+        setApiEndpointMissing(Boolean(d?.__endpointMissing));
         const avail = Boolean(d?.available ?? d?.configured);
         setServerAiAvailable(avail);
         const provs = {
@@ -146,7 +153,10 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
         }
       })
       .catch(() => {
-        if (!cancelled) setServerAiAvailable(false);
+        if (!cancelled) {
+          setApiEndpointMissing(true);
+          setServerAiAvailable(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -452,9 +462,11 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                 ) : (
                   <>
                     <b>Server AI Tidak Aktif</b> —{" "}
-                    {openaiInvalidFormat
-                      ? "API Key ChatGPT di Secrets belum berformat 'sk-...' dan API Key Groq / Gemini belum terbaca."
-                      : "API Key Groq (GROQ_API_KEY) / ChatGPT (OPENAI_API_KEY) / Gemini (GEMINI_API_KEY) belum terbaca di server."}
+                    {apiEndpointMissing
+                      ? "Endpoint backend /api/gemini/status belum aktif di deployment ini (mengembalikan halaman HTML, bukan API JSON). Pastikan folder /api ter-deploy dan lakukan Redeploy di Vercel setelah mengatur Environment Variables."
+                      : openaiInvalidFormat
+                        ? "API Key ChatGPT di Secrets belum berformat 'sk-...' dan API Key Groq / Gemini belum terbaca."
+                        : "API Key Groq (GROQ_API_KEY) / ChatGPT (OPENAI_API_KEY) / Gemini (GEMINI_API_KEY) belum terbaca di server. Jika baru ditambahkan di Vercel, lakukan Redeploy."}
                   </>
                 )}
               </span>
