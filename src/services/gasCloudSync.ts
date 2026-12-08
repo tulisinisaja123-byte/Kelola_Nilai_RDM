@@ -10,11 +10,26 @@ export interface GasCloudConfig {
   lastSyncedAt?: string;
 }
 
+export interface GasAiProviders {
+  groq: boolean;
+  openai: boolean;
+  gemini: boolean;
+}
+
+export interface GasAiStatusResult {
+  ok: boolean;
+  available: boolean;
+  activeProvider: "groq" | "openai" | "gemini" | null;
+  providers: GasAiProviders;
+  scriptVersion?: string;
+}
+
 export interface GasPingResult {
   ok: boolean;
   fileExists: boolean;
   updatedAt?: string | null;
   message?: string;
+  ai?: GasAiStatusResult;
 }
 
 export interface GasLoadResult {
@@ -26,6 +41,17 @@ export interface GasLoadResult {
 export interface GasSaveResult {
   updatedAt?: string | null;
   bytes?: number;
+}
+
+export interface GasGenerateTpResponse {
+  ok?: boolean;
+  error?: string;
+  provider?: string;
+  modelUsed?: string;
+  data?: {
+    cp?: string;
+    items?: Array<{ lingkup?: string; kbc?: string; tp?: string }>;
+  };
 }
 
 export function generateDefaultGasSecret(): string {
@@ -78,20 +104,35 @@ export function isValidGasWebAppUrl(url: string): boolean {
 export function buildGoogleAppsScriptCode(secretKey: string): string {
   const safeSecret = String(secretKey || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   return `// ============================================================
-// CLOUD BACKUP RDM — GOOGLE APPS SCRIPT (SIMPAN KE GOOGLE DRIVE)
+// CLOUD BACKUP + AI GENERATOR RDM — GOOGLE APPS SCRIPT
+// (Simpan Data ke Google Drive + Mesin AI Groq / ChatGPT / Gemini)
+//
 // Cara pasang:
 // 1. Buka https://script.google.com -> Proyek Baru
 // 2. Hapus isi awal, tempel seluruh kode ini, lalu Simpan (Ctrl+S)
-// 3. Klik Terapkan (Deploy) -> Deployment baru (New deployment)
-// 4. Pilih jenis: Aplikasi Web (Web app)
+// 3. (Opsional untuk Generator AI):
+//    Buka Setelan Proyek (ikon roda gigi) -> Properti Skrip (Script Properties)
+//    Tambahkan salah satu properti:
+//    - GROQ_API_KEY   (dari console.groq.com)
+//    - OPENAI_API_KEY (dari platform.openai.com)
+//    - GEMINI_API_KEY (dari aistudio.google.com)
+//    (Atau isi langsung di variabel API_KEY di bawah sebelum Deploy)
+// 4. Klik Terapkan (Deploy) -> Deployment baru (New deployment)
+//    (Jika memperbarui skrip lama: Kelola Deployment -> Edit -> Versi Baru)
+//    - Jenis: Aplikasi Web (Web app)
 //    - Jalankan sebagai (Execute as): Saya (Me)
 //    - Yang memiliki akses (Who has access): Siapa saja (Anyone)
-// 5. Klik Terapkan -> Izinkan akses Google Drive -> Salin URL Web App
+// 5. Klik Terapkan -> Izinkan akses Google Drive & koneksi eksternal -> Salin URL Web App
 // ============================================================
 
 var SECRET_KEY = "${safeSecret}";
 var FOLDER_NAME = "RDM Nilai Cloud Backup";
 var FILE_NAME = "rdm_nilai_cloud.json";
+
+// Opsional: isi di sini jika tidak memakai Script Properties
+var GROQ_API_KEY_FALLBACK = "";
+var OPENAI_API_KEY_FALLBACK = "";
+var GEMINI_API_KEY_FALLBACK = "";
 
 function jsonOut(obj) {
   return ContentService
@@ -116,6 +157,265 @@ function isAuthorized(secret) {
   return String(secret || "") === SECRET_KEY;
 }
 
+function getProp_(name, fallbackVal) {
+  try {
+    var v = PropertiesService.getScriptProperties().getProperty(name);
+    if (v && String(v).trim()) return String(v).trim();
+  } catch (e) {}
+  return String(fallbackVal || "").trim();
+}
+
+function getAiKeys_() {
+  var groq = getProp_("GROQ_API_KEY", GROQ_API_KEY_FALLBACK);
+  var openai = getProp_("OPENAI_API_KEY", OPENAI_API_KEY_FALLBACK) || getProp_("CHATGPT_API_KEY", "");
+  var gemini = getProp_("GEMINI_API_KEY", GEMINI_API_KEY_FALLBACK) || getProp_("GOOGLE_API_KEY", "");
+  if (groq.indexOf("AIza") === 0 || groq.indexOf("sk-") === 0) groq = "";
+  if (openai && openai.indexOf("sk-") !== 0) openai = "";
+  if (gemini && (gemini.indexOf("sk-") === 0 || gemini.indexOf("gsk_") === 0)) gemini = "";
+  return { groq: groq, openai: openai, gemini: gemini };
+}
+
+function getGasAiStatus_() {
+  var keys = getAiKeys_();
+  var groqAvail = Boolean(keys.groq);
+  var openaiAvail = Boolean(keys.openai);
+  var geminiAvail = Boolean(keys.gemini);
+  var available = groqAvail || openaiAvail || geminiAvail;
+  return {
+    ok: true,
+    available: available,
+    activeProvider: groqAvail ? "groq" : openaiAvail ? "openai" : geminiAvail ? "gemini" : null,
+    providers: {
+      groq: groqAvail,
+      openai: openaiAvail,
+      gemini: geminiAvail
+    },
+    scriptVersion: "2.0-ai"
+  };
+}
+
+function parseLooseJson_(txt) {
+  try {
+    return JSON.parse(txt);
+  } catch (e) {}
+  var cleaned = String(txt || "").replace(/\`\`\`json/gi, "").replace(/\`\`\`/g, "").trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (e2) {}
+  var s = cleaned.indexOf("{");
+  var eIdx = cleaned.lastIndexOf("}");
+  if (s >= 0 && eIdx > s) {
+    try {
+      return JSON.parse(cleaned.slice(s, eIdx + 1));
+    } catch (e3) {
+      return null;
+    }
+  }
+  return null;
+}
+
+function sanitizeRdmTp_(tp) {
+  var s = String(tp || "").replace(/\\s+/g, " ").trim();
+  if (!s) return "";
+  var patterns = [
+    /^(ananda|peserta didik|siswa|murid)\\s+(telah\\s+|sudah\\s+)?(menunjukkan\\s+penguasaan\\s+(yang\\s+)?((sangat\\s+)?baik|cukup|kurang)\\s+(dalam\\s+|pada\\s+|mengenai\\s+)?(hal\\s+)?)?/i,
+    /^(ananda|peserta didik|siswa|murid)\\s+(diharapkan\\s+)?(mampu|dapat|bisa)\\s+/i,
+    /^menunjukkan\\s+penguasaan\\s+(yang\\s+)?((sangat\\s+)?baik|cukup|kurang)\\s+(dalam\\s+|pada\\s+|mengenai\\s+)?(hal\\s+)?/i,
+    /^perlu\\s+(bimbingan|pendampingan|penguatan)\\s+(lebih\\s+lanjut\\s+)?(dalam\\s+|pada\\s+|mengenai\\s+)?(hal\\s+)?/i,
+    /^(mampu|dapat)\\s+/i
+  ];
+  for (var pass = 0; pass < 3; pass++) {
+    var changed = false;
+    for (var i = 0; i < patterns.length; i++) {
+      var next = s.replace(patterns[i], "").trim();
+      if (next !== s) {
+        s = next;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  s = s.replace(/[.,;:]+$/g, "").trim();
+  s = s.replace(/^\\S+/, function (w) { return w.toLowerCase(); });
+  return s;
+}
+
+function sanitizePayload_(payload, style, isKbc) {
+  var isBebas = style === "bebas";
+  function cleanTypo(txt) {
+    return String(txt || "").replace(/[\\u2010\\u2011\\u2012\\u2013\\u2014]/g, "-").replace(/\\s+/g, " ").trim();
+  }
+  var outItems = [];
+  var items = payload.items || [];
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i] || {};
+    outItems.push({
+      lingkup: cleanTypo(it.lingkup || ("Materi " + (i + 1))),
+      kbc: isKbc ? cleanTypo(it.kbc || "Cinta Ilmu (Penalaran Kritis)") : "",
+      tp: isBebas ? cleanTypo(it.tp || "") : cleanTypo(sanitizeRdmTp_(it.tp))
+    });
+  }
+  return {
+    cp: cleanTypo(payload.cp || "-"),
+    items: outItems
+  };
+}
+
+function buildPrompts_(body) {
+  var mapel = String(body.mapel || "Fisika").trim();
+  var kelas = String(body.kelas || "X-1").trim();
+  var semester = String(body.semester || "Genap").trim();
+  var kurikulum = String(body.kurikulum || "Kurikulum Merdeka").trim();
+  var isKbc = kurikulum.toLowerCase().indexOf("cinta") >= 0 || kurikulum.toLowerCase().indexOf("kbc") >= 0;
+  var isDeepLearning = /deep\\s*learning/i.test(kurikulum);
+  var isK13 = /2013|k-13|k13/i.test(kurikulum);
+  var isAutoMode = Boolean(body.isAutoMode);
+  var count = Math.max(1, Math.min(10, Number(body.count) || 4));
+  var style = String(body.style || body.aiStyle || "rdm");
+  var promptText = String(body.promptText || "").trim();
+  var fixedTopics = Array.isArray(body.fixedTopics) ? body.fixedTopics : [];
+  var hasFixed = fixedTopics.length > 0;
+
+  var rdmRules =
+    "ATURAN WAJIB FORMAT TP RAPOR DIGITAL MADRASAH (RDM): " +
+    "1) Field 'tp' DILARANG diawali 'Peserta didik mampu', 'Siswa mampu', 'Ananda...', 'Menunjukkan penguasaan...', atau 'Perlu bimbingan...'. " +
+    "2) Field 'tp' WAJIB langsung dimulai dari Kata Kerja Operasional (KKO) huruf awal KECIL (lowercase). " +
+    "3) Field 'tp' DILARANG diakhiri tanda titik (.) atau tanda baca penutup. " +
+    "4) Panjang field 'tp' ringkas (60-115 karakter, maksimal 120 karakter). " +
+    "5) Field 'lingkup' adalah judul sub-materi singkat (2-6 kata, unik per item). ";
+
+  var kurRules = isKbc
+    ? "ATURAN WAJIB KBC: Isi field 'kbc' dengan format 'Pilar Panca Cinta (Dimensi Profil Lulusan)' contoh 'Cinta Ilmu (Penalaran Kritis)', 'Cinta Lingkungan (Kewargaan)', 'Cinta Diri dan Sesama Manusia (Kolaborasi)', 'Cinta Allah SWT dan Rasul-Nya (Keimanan dan Ketakwaan)', 'Cinta Tanah Air (Kewargaan)'. Di dalam kalimat 'tp', WAJIB tertulis eksplisit nilai Panca Cinta (syukur ciptaan Allah, hikmah ilmu, kasih sayang kelestarian alam, empati sesama, atau kemaslahatan tanah air)."
+    : isDeepLearning
+      ? "KHUSUS DEEP LEARNING: Setiap 'tp' wajib menonjolkan penyelidikan bermakna, refleksi kritis, dan pemecahan masalah nyata. Field 'kbc' isi string kosong ''."
+      : isK13
+        ? "KHUSUS KURIKULUM 2013: Setiap 'tp' wajib menekankan pengetahuan konseptual (KI-3) dan keterampilan praktik (KI-4). Field 'kbc' isi string kosong ''."
+        : "KURIKULUM MERDEKA REGULER: Tulis 'tp' secara lugas dan akademis. Field 'kbc' isi string kosong ''.";
+
+  var systemPrompt = style === "bebas"
+    ? "Jawablah natural, mengalir, dan lengkap sesuai " + kurikulum + " untuk " + mapel + " " + kelas + " Semester " + semester + ". " + kurRules
+    : "Anda pakar kurikulum Indonesia & Rapor Digital Madrasah (RDM). Susun CP Semester dan Lingkup Materi + TP siap RDM untuk " +
+      mapel + " kelas " + kelas + " Semester " + semester + " (" + kurikulum + "). " + rdmRules + kurRules;
+
+  var extraRule = hasFixed
+    ? "DAFTAR MATERI DARI PENGGUNA (WAJIB IKUTI PERSIS " + fixedTopics.length + " ITEM):\\n" + fixedTopics.map(function (t, i) { return (i + 1) + ". " + t; }).join("\\n")
+    : (isAutoMode ? "Tentukan otomatis 3-6 butir TP utama yang esensial untuk semester ini." : "Buatkan tepat " + count + " butir TP utama untuk semester ini.");
+
+  var userPrompt = promptText + "\\n\\n" + extraRule + '\\n\\nBALAS HANYA JSON VALID (tanpa markdown) dengan struktur persis: {"cp": "string", "items": [{"lingkup": "string", "kbc": "string", "tp": "string"}]}';
+
+  return { systemPrompt: systemPrompt, userPrompt: userPrompt, style: style, isKbc: isKbc };
+}
+
+function callOpenAiCompat_(endpointUrl, apiKey, providerLabel, models, systemPrompt, userPrompt) {
+  var errs = [];
+  for (var i = 0; i < models.length; i++) {
+    var model = models[i];
+    var resp = UrlFetchApp.fetch(endpointUrl, {
+      method: "post",
+      contentType: "application/json",
+      headers: { Authorization: "Bearer " + apiKey },
+      muteHttpExceptions: true,
+      payload: JSON.stringify({
+        model: model,
+        temperature: 0.25,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ]
+      })
+    });
+    var code = resp.getResponseCode();
+    var text = resp.getContentText();
+    if (code >= 200 && code < 300) {
+      var json = JSON.parse(text);
+      var raw = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || "";
+      var parsed = parseLooseJson_(raw);
+      if (parsed && parsed.cp && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        return { data: parsed, modelUsed: providerLabel + " " + model };
+      }
+      errs.push(model + ": JSON tidak valid");
+    } else {
+      errs.push(model + " (" + code + "): " + text.slice(0, 140));
+    }
+  }
+  throw new Error(providerLabel + ": " + errs.join("; "));
+}
+
+function callGeminiGas_(apiKey, systemPrompt, userPrompt) {
+  var models = ["gemini-4-hydrogen", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
+  var errs = [];
+  for (var i = 0; i < models.length; i++) {
+    var model = models[i];
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+    var resp = UrlFetchApp.fetch(url, {
+      method: "post",
+      contentType: "application/json",
+      muteHttpExceptions: true,
+      payload: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: { responseMimeType: "application/json" }
+      })
+    });
+    var code = resp.getResponseCode();
+    var text = resp.getContentText();
+    if (code >= 200 && code < 300) {
+      var json = JSON.parse(text);
+      var cand = json.candidates && json.candidates[0];
+      var parts = cand && cand.content && cand.content.parts;
+      var raw = (parts && parts[0] && parts[0].text) || "";
+      var parsed = parseLooseJson_(raw);
+      if (parsed && parsed.cp && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        return { data: parsed, modelUsed: "Gemini " + model };
+      }
+      errs.push(model + ": JSON tidak valid");
+    } else {
+      errs.push(model + " (" + code + "): " + text.slice(0, 140));
+    }
+  }
+  throw new Error("Gemini: " + errs.join("; "));
+}
+
+function handleGenerateTpGas_(body) {
+  var keys = getAiKeys_();
+  if (!keys.groq && !keys.openai && !keys.gemini) {
+    return {
+      ok: false,
+      code: "NO_API_KEY",
+      error: "API Key AI belum diisi di Google Apps Script. Buka script.google.com -> Setelan Proyek -> Properti Skrip, lalu tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY."
+    };
+  }
+  var requested = String(body.provider || "auto").toLowerCase();
+  var prompts = buildPrompts_(body);
+  var order = requested === "groq" ? ["groq"]
+    : requested === "openai" ? ["openai"]
+    : requested === "gemini" ? ["gemini"]
+    : ["groq", "openai", "gemini"];
+
+  var errs = [];
+  for (var i = 0; i < order.length; i++) {
+    var p = order[i];
+    try {
+      if (p === "groq" && keys.groq) {
+        var r1 = callOpenAiCompat_("https://api.groq.com/openai/v1/chat/completions", keys.groq, "Groq", ["llama-3.3-70b-versatile", "meta-llama/llama-4-maverick-17b-128e-instruct", "llama-3.1-8b-instant"], prompts.systemPrompt, prompts.userPrompt);
+        return { ok: true, provider: "groq", modelUsed: r1.modelUsed + " via Apps Script", data: sanitizePayload_(r1.data, prompts.style, prompts.isKbc) };
+      }
+      if (p === "openai" && keys.openai) {
+        var r2 = callOpenAiCompat_("https://api.openai.com/v1/chat/completions", keys.openai, "ChatGPT", ["gpt-4o-mini", "gpt-4.1-mini"], prompts.systemPrompt, prompts.userPrompt);
+        return { ok: true, provider: "openai", modelUsed: r2.modelUsed + " via Apps Script", data: sanitizePayload_(r2.data, prompts.style, prompts.isKbc) };
+      }
+      if (p === "gemini" && keys.gemini) {
+        var r3 = callGeminiGas_(keys.gemini, prompts.systemPrompt, prompts.userPrompt);
+        return { ok: true, provider: "gemini", modelUsed: r3.modelUsed + " via Apps Script", data: sanitizePayload_(r3.data, prompts.style, prompts.isKbc) };
+      }
+    } catch (err) {
+      errs.push(String(err));
+    }
+  }
+  return { ok: false, error: errs.length ? errs.join(" | ") : "Provider AI yang dipilih belum dikonfigurasi di Apps Script." };
+}
+
 function doGet(e) {
   try {
     var params = (e && e.parameter) ? e.parameter : {};
@@ -124,6 +424,10 @@ function doGet(e) {
     }
 
     var action = params.action || "ping";
+    if (action === "ai_status") {
+      return jsonOut(getGasAiStatus_());
+    }
+
     var folder = getOrCreateFolder();
     var file = findDataFile(folder);
 
@@ -132,7 +436,8 @@ function doGet(e) {
         ok: true,
         fileExists: Boolean(file),
         updatedAt: file ? file.getLastUpdated().toISOString() : null,
-        message: "Terhubung ke Google Drive!"
+        message: "Terhubung ke Google Drive & AI Apps Script!",
+        ai: getGasAiStatus_()
       });
     }
 
@@ -163,6 +468,10 @@ function doPost(e) {
 
     if (!isAuthorized(body.secret)) {
       return jsonOut({ ok: false, error: "Kunci rahasia (Secret Key) tidak cocok." });
+    }
+
+    if (body.action === "generate_tp") {
+      return jsonOut(handleGenerateTpGas_(body));
     }
 
     if (body.action === "save") {
@@ -254,6 +563,40 @@ export async function pingGasCloud(config: GasCloudConfig): Promise<GasPingResul
     redirect: "follow",
   });
   return parseGasResponse<GasPingResult>(resp);
+}
+
+export async function getGasAiStatus(config: GasCloudConfig): Promise<GasAiStatusResult> {
+  const url = new URL(config.webAppUrl.trim());
+  url.searchParams.set("action", "ai_status");
+  if (config.secretKey) {
+    url.searchParams.set("secret", config.secretKey);
+  }
+  const resp = await fetch(url.toString(), {
+    method: "GET",
+    redirect: "follow",
+  });
+  return parseGasResponse<GasAiStatusResult>(resp);
+}
+
+export async function generateTpViaGas(
+  config: GasCloudConfig,
+  payload: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<GasGenerateTpResponse> {
+  const resp = await fetch(config.webAppUrl.trim(), {
+    method: "POST",
+    redirect: "follow",
+    signal,
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8",
+    },
+    body: JSON.stringify({
+      ...payload,
+      action: "generate_tp",
+      secret: config.secretKey,
+    }),
+  });
+  return parseGasResponse<GasGenerateTpResponse>(resp);
 }
 
 export async function loadGasCloud(config: GasCloudConfig): Promise<GasLoadResult> {

@@ -100,10 +100,10 @@ export const GasCloudModal: React.FC<GasCloudModalProps> = ({
         <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
           <div>
             <h3 className="text-sm font-extrabold flex items-center gap-2">
-              <span>☁️</span> Cloud Backup — Google Apps Script (Google Drive)
+              <span>☁️</span> Cloud Backup &amp; Mesin AI — Google Apps Script
             </h3>
             <p className="text-[11px] text-emerald-300 font-medium mt-0.5">
-              Simpan &amp; sinkronkan data nilai langsung ke Google Drive Anda — berjalan di Vercel, localhost, maupun file offline.
+              Simpan data ke Google Drive sekaligus jalankan Generator AI CP/ATP via Apps Script — jalan di Vercel, localhost, maupun HTML offline.
             </p>
           </div>
           <button
@@ -189,13 +189,20 @@ export const GasCloudModal: React.FC<GasCloudModalProps> = ({
                 Hapus isi bawaan, salin &amp; tempel kode di bawah, lalu tekan <strong>Simpan (Ctrl+S)</strong>.
               </li>
               <li>
-                Klik <strong>Terapkan (Deploy)</strong> → <strong>Deployment baru</strong> → pilih jenis{" "}
+                <strong>(Opsional untuk Generator AI):</strong> Di <code>script.google.com</code>, buka{" "}
+                <strong>Setelan Proyek (ikon ⚙️)</strong> → <strong>Properti Skrip (Script Properties)</strong>, lalu
+                tambahkan salah satu API key Anda: <code>GROQ_API_KEY</code>, <code>OPENAI_API_KEY</code>, atau{" "}
+                <code>GEMINI_API_KEY</code>.
+              </li>
+              <li>
+                Klik <strong>Terapkan (Deploy)</strong> → <strong>Deployment baru</strong> (atau{" "}
+                <strong>Kelola Deployment → Edit → Versi Baru</strong> jika memperbarui skrip lama) → pilih{" "}
                 <strong>Aplikasi Web (Web app)</strong>.
               </li>
               <li>
                 Pilih <strong>Jalankan sebagai: Saya (Me)</strong> dan{" "}
                 <strong>Yang memiliki akses: Siapa saja (Anyone)</strong> → klik <strong>Terapkan</strong>, beri izin
-                akses Google Drive, lalu salin <strong>URL Aplikasi Web</strong>.
+                akses Google Drive &amp; permintaan eksternal, lalu salin <strong>URL Aplikasi Web</strong>.
               </li>
             </ol>
 

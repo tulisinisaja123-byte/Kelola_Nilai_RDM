@@ -118,7 +118,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-1.5 text-[11px] overflow-x-auto max-w-full pb-1 md:pb-0">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
           <div className="inline-flex rounded-lg overflow-hidden border border-slate-600 shadow-sm shrink-0">
             <button
               type="button"

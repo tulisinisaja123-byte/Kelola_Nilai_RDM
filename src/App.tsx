@@ -1523,6 +1523,11 @@ export default function App() {
         classId={activeClassId}
         semester={appState.semester || "Genap"}
         materiListText={aiMateriListText}
+        gasConfig={gasConfig}
+        onOpenGasModal={() => {
+          setAiModalOpen(false);
+          setGasModalOpen(true);
+        }}
         onClose={() => setAiModalOpen(false)}
         onApplyTps={handleApplyAiTps}
         onToast={showToast}
