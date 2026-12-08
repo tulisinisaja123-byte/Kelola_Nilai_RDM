@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data is map
+        && data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkbook(data, userId) {
+      return data is map
+        && data.keys().hasAll([
+          'ownerId', 'schoolName', 'academicYear', 'semester', 'titimangsa',
+          'principalName', 'principalNip', 'activeSubjectId', 'activeClassId',
+          'classes', 'subjects', 'classStudents', 'colWidths',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'schoolName', 'academicYear', 'semester', 'titimangsa',
+          'principalName', 'principalNip', 'activeSubjectId', 'activeClassId',
+          'classes', 'subjects', 'classStudents', 'colWidths',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.schoolName is string && data.schoolName.size() <= 160
+        && data.academicYear is string && data.academicYear.size() <= 32
+        && data.semester is string && data.semester.size() <= 32
+        && data.titimangsa is string && data.titimangsa.size() <= 120
+        && data.principalName is string && data.principalName.size() <= 120
+        && data.principalNip is string && data.principalNip.size() <= 64
+        && data.activeSubjectId is string && data.activeSubjectId.size() <= 100
+        && data.activeClassId is string && data.activeClassId.size() <= 64
+        && data.classes is list && data.classes.size() <= 60
+        && (data.classes.size() == 0 || data.classes[0] is map)
+        && data.subjects is list && data.subjects.size() <= 40
+        && (data.subjects.size() == 0 || data.subjects[0] is map)
+        && data.classStudents is map && data.classStudents.size() <= 60
+        && data.colWidths is map && data.colWidths.size() <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+        );
+      allow delete: if false;
+
+      match /workbooks/{workbookId} {
+        allow get: if isValidId(userId) && isValidId(workbookId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(workbookId)
+          && isOwner(userId)
+          && isValidWorkbook(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+        allow update: if isValidId(userId)
+          && isValidId(workbookId)
+          && isOwner(userId)
+          && isValidWorkbook(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'schoolName', 'academicYear', 'semester', 'titimangsa',
+              'principalName', 'principalNip', 'activeSubjectId', 'activeClassId',
+              'classes', 'subjects', 'classStudents', 'colWidths', 'updatedAt'
+            ])
+            && incoming().ownerId == existing().ownerId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+          );
+        allow delete: if isValidId(userId)
+          && isValidId(workbookId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil akun guru untuk isolasi kepemilikan buku nilai RDM di cloud.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID pemilik akun."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama tampilan guru."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180,
+          "description": "Alamat email terverifikasi pemilik akun (PII pribadi)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil dari serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari serverTimestamp()."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "GradebookWorkbook": {
+      "title": "GradebookWorkbook",
+      "description": "Buku kerja lengkap daftar nilai sumatif, SAS, katrol RDM, kelas, siswa, dan TP milik seorang guru.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pemilik dokumen (harus sama dengan auth.uid)."
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Nama sekolah atau madrasah."
+        },
+        "academicYear": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Tahun pelajaran aktif."
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Semester aktif (Ganjil/Genap)."
+        },
+        "titimangsa": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Tempat dan tanggal tanda tangan laporan."
+        },
+        "principalName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama Kepala Sekolah / Madrasah."
+        },
+        "principalNip": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "NIP / NBM Kepala Sekolah / Madrasah."
+        },
+        "activeSubjectId": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "ID mata pelajaran yang sedang dipilih."
+        },
+        "activeClassId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ID kelas yang sedang dipilih."
+        },
+        "classes": {
+          "type": "array",
+          "description": "Daftar referensi kelas (maksimum 60 kelas)."
+        },
+        "subjects": {
+          "type": "array",
+          "description": "Daftar mata pelajaran beserta pengaturan KKTP, katrol, TP, dan nilai siswa (maksimum 40 mapel)."
+        },
+        "classStudents": {
+          "type": "object",
+          "description": "Peta daftar siswa per kelas."
+        },
+        "colWidths": {
+          "type": "object",
+          "description": "Peta lebar kolom kustom tabel nilai."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat buku nilai pertama kali dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat buku nilai terakhir disinkronkan."
+        }
+      },
+      "required": [
+        "ownerId",
+        "schoolName",
+        "academicYear",
+        "semester",
+        "titimangsa",
+        "principalName",
+        "principalNip",
+        "activeSubjectId",
+        "activeClassId",
+        "classes",
+        "subjects",
+        "classStudents",
+        "colWidths",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Dokumen profil pribadi pengguna/guru untuk otorisasi kepemilikan buku nilai."
+    },
+    "/users/{userId}/workbooks/{workbookId}": {
+      "schema": { "$ref": "#/entities/GradebookWorkbook" },
+      "description": "Dokumen buku nilai RDM milik pengguna terautentikasi di bawah subkoleksi workbooks."
+    }
+  }
+}

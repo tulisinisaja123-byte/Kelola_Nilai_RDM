@@ -1,0 +1,3146 @@
+{
+  "schoolName": "MAS Muhammadiyah Cikaramas",
+  "academicYear": "2026/2027",
+  "semester": "Ganjil",
+  "titimangsa": "",
+  "principalName": "Ai Sukaesih, S.Pd.",
+  "principalNip": "",
+  "activeSubjectId": "fisika",
+  "activeClassId": "XII-2",
+  "colWidths": {},
+  "classes": [
+    {
+      "id": "X-1",
+      "name": "X-1"
+    },
+    {
+      "id": "X-2",
+      "name": "X-2"
+    },
+    {
+      "id": "X-3",
+      "name": "X-3"
+    },
+    {
+      "id": "XI-1",
+      "name": "XI-1"
+    },
+    {
+      "id": "XI-2",
+      "name": "XI-2"
+    },
+    {
+      "id": "XII-1",
+      "name": "XII-1"
+    },
+    {
+      "id": "XII-2",
+      "name": "XII-2"
+    }
+  ],
+  "classStudents": {
+    "X-1": [
+      {
+        "id": "X-1_s_1",
+        "name": "ADE YOGI NANA PERMANA"
+      },
+      {
+        "id": "X-1_s_2",
+        "name": "AGUNG GINANJAR"
+      },
+      {
+        "id": "X-1_s_3",
+        "name": "AGUS RAMDANI"
+      },
+      {
+        "id": "X-1_s_4",
+        "name": "ALFIANSYAH"
+      },
+      {
+        "id": "X-1_s_5",
+        "name": "ANISA HAKAM"
+      },
+      {
+        "id": "X-1_s_6",
+        "name": "ARMELINA RAMDHANI PUTRIA"
+      },
+      {
+        "id": "X-1_s_7",
+        "name": "ASYFA SEVTIANA"
+      },
+      {
+        "id": "X-1_s_8",
+        "name": "ERNISHA SRI MULYATI NUR SALAMAH"
+      },
+      {
+        "id": "X-1_s_9",
+        "name": "ILIS"
+      },
+      {
+        "id": "X-1_s_10",
+        "name": "IZDANG DARMAWAN"
+      },
+      {
+        "id": "X-1_s_11",
+        "name": "NANA KARNA"
+      },
+      {
+        "id": "X-1_s_12",
+        "name": "REVI SRI RAHAYU"
+      },
+      {
+        "id": "X-1_s_13",
+        "name": "RIZKY ADITIA PUTRA"
+      },
+      {
+        "id": "X-1_s_14",
+        "name": "SILA NUR'SYIFA"
+      },
+      {
+        "id": "X-1_s_15",
+        "name": "TINA SULASRI"
+      },
+      {
+        "id": "X-1_s_16",
+        "name": "WAWAN HERMAWAN"
+      },
+      {
+        "id": "X-1_s_17",
+        "name": "WILDAN WILDIANSYAH"
+      },
+      {
+        "id": "X-1_s_18",
+        "name": "WINDA ANGGRAENI"
+      },
+      {
+        "id": "X-1_s_19",
+        "name": "WULAN AGUSTINA"
+      }
+    ],
+    "X-2": [
+      {
+        "id": "X-2_s_1",
+        "name": "ANWAR NUR SOLEH"
+      },
+      {
+        "id": "X-2_s_2",
+        "name": "ATIN SULASTRI"
+      },
+      {
+        "id": "X-2_s_3",
+        "name": "AYU AULIA PUTRI"
+      },
+      {
+        "id": "X-2_s_4",
+        "name": "AYUNI AZZAHRA"
+      },
+      {
+        "id": "X-2_s_5",
+        "name": "DADAN MUSTOFA"
+      },
+      {
+        "id": "X-2_s_6",
+        "name": "FAJAR RAHMATULOH"
+      },
+      {
+        "id": "X-2_s_7",
+        "name": "FRIDA OKTAVIA YULIANTI"
+      },
+      {
+        "id": "X-2_s_8",
+        "name": "IKBAL MAULANA"
+      },
+      {
+        "id": "X-2_s_9",
+        "name": "INDAH SANIA"
+      },
+      {
+        "id": "X-2_s_10",
+        "name": "JUJUN JUNAEDI"
+      },
+      {
+        "id": "X-2_s_11",
+        "name": "NABILA APEFIA NURAENI"
+      },
+      {
+        "id": "X-2_s_12",
+        "name": "RATNA LISNAWATI"
+      },
+      {
+        "id": "X-2_s_13",
+        "name": "RIKI SODIKIN"
+      },
+      {
+        "id": "X-2_s_14",
+        "name": "RIZKI MUHAMAD GIFARI"
+      },
+      {
+        "id": "X-2_s_15",
+        "name": "RIZKYANI MAULIDA"
+      },
+      {
+        "id": "X-2_s_16",
+        "name": "ROSITA WULANDARI"
+      },
+      {
+        "id": "X-2_s_17",
+        "name": "SILVI ALIFIA"
+      },
+      {
+        "id": "X-2_s_18",
+        "name": "SUHENDRA"
+      },
+      {
+        "id": "X-2_s_19",
+        "name": "WIWIN SETIAWATI"
+      },
+      {
+        "id": "X-2_s_20",
+        "name": "ZAENAL ABIDIN"
+      }
+    ],
+    "X-3": [
+      {
+        "id": "X-3_s_1",
+        "name": "ADELIA PUTRI NUR ZAKIYYAH"
+      },
+      {
+        "id": "X-3_s_2",
+        "name": "ASEP RIZKI GALANI"
+      },
+      {
+        "id": "X-3_s_3",
+        "name": "ASYFA CUCU HIDAYANTI"
+      },
+      {
+        "id": "X-3_s_4",
+        "name": "DWI RIFKA NUR'AENI"
+      },
+      {
+        "id": "X-3_s_5",
+        "name": "FAISAL AKBAR"
+      },
+      {
+        "id": "X-3_s_6",
+        "name": "IDAN WARDANI"
+      },
+      {
+        "id": "X-3_s_7",
+        "name": "INTAN SEPATIKA"
+      },
+      {
+        "id": "X-3_s_8",
+        "name": "KEVIN  ANDRIANSYAH"
+      },
+      {
+        "id": "X-3_s_9",
+        "name": "LANI YUSPA GUSTINI"
+      },
+      {
+        "id": "X-3_s_10",
+        "name": "MUHAMAD ALFIANSYAH"
+      },
+      {
+        "id": "X-3_s_11",
+        "name": "MUHAMAD RIDWAN"
+      },
+      {
+        "id": "X-3_s_12",
+        "name": "NADIYA RISMAWATI"
+      },
+      {
+        "id": "X-3_s_13",
+        "name": "NAILA NURPIJRIANI"
+      },
+      {
+        "id": "X-3_s_14",
+        "name": "PAJAR FADILAH"
+      },
+      {
+        "id": "X-3_s_15",
+        "name": "PATRA ILHAM RANDHAN"
+      },
+      {
+        "id": "X-3_s_16",
+        "name": "PUJA ANGGITA"
+      },
+      {
+        "id": "X-3_s_17",
+        "name": "RANI NUR AENI"
+      },
+      {
+        "id": "X-3_s_18",
+        "name": "RIDHO FIRMANSAH"
+      },
+      {
+        "id": "X-3_s_19",
+        "name": "RIFAL AHMAD ZAENAL MUTAKIN"
+      },
+      {
+        "id": "X-3_s_20",
+        "name": "SALFA AZZAHRA MAULYDA"
+      },
+      {
+        "id": "X-3_s_21",
+        "name": "SITI PATIMAH"
+      },
+      {
+        "id": "X-3_s_22",
+        "name": "VINA SRI FATONAH"
+      }
+    ],
+    "XI-1": [
+      {
+        "id": "XI-1_s_1",
+        "name": "ALVIN ANDRIAN NUGRAHA"
+      },
+      {
+        "id": "XI-1_s_2",
+        "name": "DADAN HIDAYATUDIN"
+      },
+      {
+        "id": "XI-1_s_3",
+        "name": "FAISAL KHALID AFDULROHMAN"
+      },
+      {
+        "id": "XI-1_s_4",
+        "name": "FARIDA"
+      },
+      {
+        "id": "XI-1_s_5",
+        "name": "FITRI APRIANTI"
+      },
+      {
+        "id": "XI-1_s_6",
+        "name": "HILMAN NURHANIP"
+      },
+      {
+        "id": "XI-1_s_7",
+        "name": "INATA BILQIS ANJANI"
+      },
+      {
+        "id": "XI-1_s_8",
+        "name": "ISFI HANY LESTARI"
+      },
+      {
+        "id": "XI-1_s_9",
+        "name": "LAILA RABIATUL ALAWIAH"
+      },
+      {
+        "id": "XI-1_s_10",
+        "name": "MUHAMAD TAUFIQ HIDAYAT"
+      },
+      {
+        "id": "XI-1_s_11",
+        "name": "NAISYA ZALVA FAUZIA"
+      },
+      {
+        "id": "XI-1_s_12",
+        "name": "NOVI WIDIYAWATI"
+      },
+      {
+        "id": "XI-1_s_13",
+        "name": "RANDI CAHYA DINATA"
+      },
+      {
+        "id": "XI-1_s_14",
+        "name": "ROBBY HIDAYAT"
+      },
+      {
+        "id": "XI-1_s_15",
+        "name": "RONI SIANTURI"
+      },
+      {
+        "id": "XI-1_s_16",
+        "name": "SANDRA HERMAWAN"
+      },
+      {
+        "id": "XI-1_s_17",
+        "name": "SILVY SARIMANAH"
+      },
+      {
+        "id": "XI-1_s_18",
+        "name": "SYSKA AULIA FEBRIYANTI"
+      },
+      {
+        "id": "XI-1_s_19",
+        "name": "TANTAN IRWANSYAH"
+      },
+      {
+        "id": "XI-1_s_20",
+        "name": "WINDI SAIRA"
+      }
+    ],
+    "XI-2": [
+      {
+        "id": "XI-2_s_1",
+        "name": "AI NUR HALIMAH"
+      },
+      {
+        "id": "XI-2_s_2",
+        "name": "APDAL"
+      },
+      {
+        "id": "XI-2_s_3",
+        "name": "ATI HAMIDAH"
+      },
+      {
+        "id": "XI-2_s_4",
+        "name": "DEDEN ALIMUDIN"
+      },
+      {
+        "id": "XI-2_s_5",
+        "name": "DEPAN GUMILAR"
+      },
+      {
+        "id": "XI-2_s_6",
+        "name": "DETI ROHAENI"
+      },
+      {
+        "id": "XI-2_s_7",
+        "name": "DEWI APRIANI"
+      },
+      {
+        "id": "XI-2_s_8",
+        "name": "FAJAR TRI ANUGRAH"
+      },
+      {
+        "id": "XI-2_s_9",
+        "name": "FANI SITI KHODIJAH"
+      },
+      {
+        "id": "XI-2_s_10",
+        "name": "LINA SAPITRI"
+      },
+      {
+        "id": "XI-2_s_11",
+        "name": "MISKA ROHAENI"
+      },
+      {
+        "id": "XI-2_s_12",
+        "name": "MUHAMAD ALI YUDIN"
+      },
+      {
+        "id": "XI-2_s_13",
+        "name": "MUHAMAD ARYA TRIGUNA"
+      },
+      {
+        "id": "XI-2_s_14",
+        "name": "PIRMANSAH"
+      },
+      {
+        "id": "XI-2_s_15",
+        "name": "RAFI MAULANA"
+      },
+      {
+        "id": "XI-2_s_16",
+        "name": "SITI AISAH"
+      },
+      {
+        "id": "XI-2_s_17",
+        "name": "TIARA"
+      }
+    ],
+    "XII-1": [
+      {
+        "id": "XII-1_s_1",
+        "name": "ADRIAN MAULANA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_1",
+        "name": "AGAM SANDI SEPTIANSYAH"
+      },
+      {
+        "id": "XII-1_s_1796697556303_2",
+        "name": "ANIS SRI MULYANI"
+      },
+      {
+        "id": "XII-1_s_1796697556303_3",
+        "name": "ARIL SUJANA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_4",
+        "name": "DENIS"
+      },
+      {
+        "id": "XII-1_s_1796697556303_5",
+        "name": "DUDI HERYANA SUBAKTI"
+      },
+      {
+        "id": "XII-1_s_1796697556303_6",
+        "name": "IDA JAMILAH"
+      },
+      {
+        "id": "XII-1_s_1796697556303_7",
+        "name": "IRPAN APANDI"
+      },
+      {
+        "id": "XII-1_s_1796697556303_8",
+        "name": "MUHAMAD ARIB RIZFA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_9",
+        "name": "MUHAMMAD FAUZAN JULIANSYAH"
+      },
+      {
+        "id": "XII-1_s_1796697556303_10",
+        "name": "NENG ANIH"
+      },
+      {
+        "id": "XII-1_s_1796697556303_11",
+        "name": "NIKEN AYU REGITA CAHYANI"
+      },
+      {
+        "id": "XII-1_s_1796697556303_12",
+        "name": "NOVA NURMAULIDINA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_13",
+        "name": "NURUL SHIPA NAZRIAH"
+      },
+      {
+        "id": "XII-1_s_1796697556303_14",
+        "name": "RADITIA NUGRAHA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_15",
+        "name": "RAFI MAULANA YUSUF"
+      },
+      {
+        "id": "XII-1_s_1796697556303_16",
+        "name": "RAFI ZANUAR"
+      },
+      {
+        "id": "XII-1_s_1796697556303_17",
+        "name": "RINA AMELIA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_18",
+        "name": "RUHENDI SURYA NUGRAHA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_19",
+        "name": "RUSDIANA"
+      },
+      {
+        "id": "XII-1_s_1796697556303_20",
+        "name": "SAEPUL HADI"
+      },
+      {
+        "id": "XII-1_s_1796697556303_21",
+        "name": "TIKA RAHMADANI"
+      },
+      {
+        "id": "XII-1_s_1796697556303_22",
+        "name": "UPIT SARI NINGSIH"
+      }
+    ],
+    "XII-2": [
+      {
+        "id": "XII-2_s_1",
+        "name": "ABI ROHMAN"
+      },
+      {
+        "id": "XII-2_s_1796697630783_1",
+        "name": "ALFAN NURAHMAN"
+      },
+      {
+        "id": "XII-2_s_1796697630783_2",
+        "name": "ASRI BADRIYAH"
+      },
+      {
+        "id": "XII-2_s_1796697630783_3",
+        "name": "AYU DWI PAJRIANI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_4",
+        "name": "DADAN GUNAWAN"
+      },
+      {
+        "id": "XII-2_s_1796697630783_5",
+        "name": "DEDE NOPIANI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_6",
+        "name": "DUDE JUNIANSYAH"
+      },
+      {
+        "id": "XII-2_s_1796697630783_7",
+        "name": "EGI TEGUH PRIBADI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_8",
+        "name": "ERLIANA PRAMUDIYA"
+      },
+      {
+        "id": "XII-2_s_1796697630783_9",
+        "name": "FARHAN ABDUL HAKIM"
+      },
+      {
+        "id": "XII-2_s_1796697630783_10",
+        "name": "FIRMAN NUGRAHA"
+      },
+      {
+        "id": "XII-2_s_1796697630783_11",
+        "name": "INES"
+      },
+      {
+        "id": "XII-2_s_1796697630783_12",
+        "name": "IQBAL AHMAD SUBULI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_13",
+        "name": "IYAN MARYADI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_14",
+        "name": "MUHAMAD REFAN FEBRIAN"
+      },
+      {
+        "id": "XII-2_s_1796697630783_15",
+        "name": "MUHAMAD RIDWAN"
+      },
+      {
+        "id": "XII-2_s_1796697630783_16",
+        "name": "MULYADI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_17",
+        "name": "NENG DIAN MAHARANI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_18",
+        "name": "NOLA NURMAULIDINI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_19",
+        "name": "ROYYAN ABDUL MUHYI ROMADHONA"
+      },
+      {
+        "id": "XII-2_s_1796697630783_20",
+        "name": "SEPTIANA RAMADAN"
+      },
+      {
+        "id": "XII-2_s_1796697630783_21",
+        "name": "TEGUH JAENURI"
+      },
+      {
+        "id": "XII-2_s_1796697630783_22",
+        "name": "YOGA SAPUTRA"
+      }
+    ]
+  },
+  "subjects": [
+    {
+      "id": "fisika",
+      "name": "Fisika",
+      "teacherName": "-",
+      "classes": [
+        {
+          "id": "X-1",
+          "name": "X-1"
+        },
+        {
+          "id": "X-2",
+          "name": "X-2"
+        },
+        {
+          "id": "X-3",
+          "name": "X-3"
+        },
+        {
+          "id": "XI-1",
+          "name": "XI-1"
+        },
+        {
+          "id": "XI-2",
+          "name": "XI-2"
+        },
+        {
+          "id": "XII-1",
+          "name": "XII-1"
+        },
+        {
+          "id": "XII-2",
+          "name": "XII-2"
+        }
+      ],
+      "classSettings": {
+        "X-1": {
+          "kktp": 71,
+          "bobotSumatif": 60,
+          "bobotSas": 40,
+          "katrolMode": "none",
+          "katrolMin": 75,
+          "katrolMax": 95,
+          "noDropSmtLalu": false,
+          "colKatrol": {},
+          "tps": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "X-2": {
+          "kktp": 73,
+          "bobotSumatif": 60,
+          "bobotSas": 40,
+          "katrolMode": "none",
+          "katrolMin": 75,
+          "katrolMax": 95,
+          "noDropSmtLalu": false,
+          "colKatrol": {},
+          "tps": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "X-3": {
+          "kktp": 73,
+          "bobotSumatif": 60,
+          "bobotSas": 40,
+          "katrolMode": "none",
+          "katrolMin": 75,
+          "katrolMax": 95,
+          "noDropSmtLalu": false,
+          "colKatrol": {},
+          "tps": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "XI-1": {
+          "kktp": 73,
+          "bobotSumatif": 60,
+          "bobotSas": 40,
+          "katrolMode": "none",
+          "katrolMin": 75,
+          "katrolMax": 95,
+          "noDropSmtLalu": false,
+          "colKatrol": {},
+          "tps": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "XI-2": {
+          "kktp": 73,
+          "bobotSumatif": 60,
+          "bobotSas": 40,
+          "katrolMode": "none",
+          "katrolMin": 75,
+          "katrolMax": 95,
+          "noDropSmtLalu": false,
+          "colKatrol": {},
+          "tps": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "XII-1": {
+          "kktp": 73,
+          "bobotSumatif": 60,
+          "bobotSas": 40,
+          "katrolMode": "none",
+          "katrolMin": 75,
+          "katrolMax": 95,
+          "noDropSmtLalu": false,
+          "colKatrol": {},
+          "tps": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "XII-2": {
+          "kktp": 73,
+          "bobotSumatif": 60,
+          "bobotSas": 40,
+          "katrolMode": "none",
+          "katrolMin": 75,
+          "katrolMax": 95,
+          "noDropSmtLalu": false,
+          "colKatrol": {},
+          "tps": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      },
+      "scoresByClass": {
+        "X-1": {
+          "X-1_s_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_2": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_3": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_4": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_5": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_6": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_7": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_8": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_9": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_10": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_11": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_12": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_13": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_14": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_15": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_16": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_17": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_18": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-1_s_19": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          }
+        },
+        "X-2": {
+          "X-2_s_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_2": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_3": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_4": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_5": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_6": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_7": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_8": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_9": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_10": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_11": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_12": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_13": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_14": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_15": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_16": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_17": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_18": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_19": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-2_s_20": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          }
+        },
+        "X-3": {
+          "X-3_s_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_2": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_3": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_4": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_5": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_6": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_7": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_8": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_9": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_10": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_11": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_12": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_13": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_14": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_15": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_16": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_17": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_18": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_19": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_20": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_21": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "X-3_s_22": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          }
+        },
+        "XI-1": {
+          "XI-1_s_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_2": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_3": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_4": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_5": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_6": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_7": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_8": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_9": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_10": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_11": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_12": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_13": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_14": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_15": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_16": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_17": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_18": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_19": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-1_s_20": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          }
+        },
+        "XI-2": {
+          "XI-2_s_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_2": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_3": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_4": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_5": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_6": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_7": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_8": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_9": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_10": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_11": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_12": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_13": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_14": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_15": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_16": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XI-2_s_17": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          }
+        },
+        "XII-1": {
+          "XII-1_s_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_2": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_3": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_4": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_5": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_6": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_7": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_8": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_9": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_10": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_11": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_12": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_13": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_14": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_15": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_16": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_17": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_18": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_19": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_20": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_21": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-1_s_1796697556303_22": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          }
+        },
+        "XII-2": {
+          "XII-2_s_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_1": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_2": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_3": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_4": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_5": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_6": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_7": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_8": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_9": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_10": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_11": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_12": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_13": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_14": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_15": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_16": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_17": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_18": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_19": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_20": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_21": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          },
+          "XII-2_s_1796697630783_22": {
+            "s": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "sas": null,
+            "smtLalu": null
+          }
+        }
+      }
+    }
+  ]
+}

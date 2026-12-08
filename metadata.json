@@ -1,0 +1,8 @@
+{
+  "name": "kelola nilai RDM v.2",
+  "description": "Rebuild your existing applications with exact precision and identical functionality.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

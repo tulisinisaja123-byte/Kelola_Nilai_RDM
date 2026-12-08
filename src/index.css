@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    padding-bottom: 34px;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.table-scroll::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+.table-scroll::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-radius: 6px;
+}
+.table-scroll::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 6px;
+}
+.table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Sticky kolom kiri (No & Nama) yang mengikuti lebar dinamis kolom No */
+.sticky-no {
+  position: sticky !important;
+  left: 0;
+  z-index: 25;
+}
+.sticky-name {
+  position: sticky !important;
+  left: var(--col-no-width, 38px);
+  z-index: 25;
+  box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.14);
+}
+
+/* Resizer lebar kolom ala Excel */
+th.resizable-col {
+  position: relative;
+}
+th.resizable-col.sticky-no,
+th.resizable-col.sticky-name {
+  position: sticky !important;
+  z-index: 32;
+}
+.col-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 40;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.col-resizer::after {
+  content: "";
+  width: 2px;
+  height: 60%;
+  border-radius: 9999px;
+  background: transparent;
+  transition: background-color 0.12s ease;
+}
+.col-resizer:hover::after,
+.col-resizer.is-resizing::after {
+  background: #38bdf8;
+}
+body.is-col-resizing,
+body.is-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Kepala tabel melayang presisi tepat di bawah header utama saat scroll ke bawah */
+#floatingHeaderDock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  pointer-events: auto;
+  display: none;
+}
+#floatingHeaderDock.is-visible {
+  display: block;
+}
+
+/* Gaya Seleksi Blok & Fill Handle ala Excel */
+td.excel-cell {
+  position: relative;
+  user-select: none;
+}
+td.excel-cell.is-selected {
+  background-color: rgba(37, 99, 235, 0.12) !important;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.45);
+}
+td.excel-cell.is-anchor {
+  background-color: #ffffff !important;
+  box-shadow: inset 0 0 0 2px #1d4ed8 !important;
+  z-index: 15;
+}
+td.excel-cell.is-fill-preview {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  box-shadow: inset 0 0 0 1.5px #059669 !important;
+}
+.excel-fill-handle {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 8px;
+  height: 8px;
+  background-color: #1d4ed8;
+  border: 1.5px solid #ffffff;
+  border-radius: 1px;
+  cursor: crosshair;
+  z-index: 25;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.excel-fill-handle:hover {
+  transform: scale(1.25);
+  background-color: #1e40af;
+}
+
+/* Slider Zoom ala Excel di Status Bar Bawah */
+input[type="range"].excel-zoom-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 110px;
+  height: 3px;
+  background: #94a3b8;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"].excel-zoom-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 14px;
+  background: #475569;
+  border: 1px solid #334155;
+  border-radius: 1px;
+  cursor: pointer;
+}
+input[type="range"].excel-zoom-slider::-webkit-slider-thumb:hover {
+  background: #0f172a;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 8mm;
+  }
+  body {
+    background: #fff !important;
+    font-size: 10pt;
+    padding-bottom: 0 !important;
+  }
+  #appZoomWrapper {
+    zoom: 1 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #floatingHeaderDock {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .table-scroll {
+    overflow: visible !important;
+  }
+  .sticky-no,
+  .sticky-name {
+    position: static !important;
+    box-shadow: none !important;
+  }
+  input,
+  textarea {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+}
