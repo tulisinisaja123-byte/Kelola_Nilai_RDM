@@ -732,6 +732,10 @@ function normalizeRemoteState(raw: unknown): RdmAppState {
       data.colWidths && typeof data.colWidths === "object"
         ? (data.colWidths as Record<string, number>)
         : {},
+    semesterArchives:
+      data.semesterArchives && typeof data.semesterArchives === "object"
+        ? (data.semesterArchives as RdmAppState["semesterArchives"])
+        : undefined,
   };
   seedInitialScoresIfEmpty(state);
   return state;

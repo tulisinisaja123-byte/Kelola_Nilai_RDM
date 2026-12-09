@@ -26,6 +26,7 @@ export interface WorkbookCloudPayload {
   subjects: RdmAppState["subjects"];
   classStudents: RdmAppState["classStudents"];
   colWidths: Record<string, number>;
+  semesterArchives?: RdmAppState["semesterArchives"];
 }
 
 function sanitizeForFirestore<T>(val: T): T {
@@ -75,6 +76,24 @@ export function buildValidatedWorkbookFields(
       if (!Number.isNaN(n)) colWidths[k] = n;
     });
 
+  const rawArchives = state.semesterArchives || {};
+  const semesterArchives: NonNullable<RdmAppState["semesterArchives"]> = {};
+  Object.entries(rawArchives)
+    .slice(0, 20)
+    .forEach(([arcId, arc]) => {
+      if (!arc || typeof arc !== "object" || !arc.data) return;
+      const cleanData = sanitizeForFirestore({ ...arc.data });
+      delete cleanData.semesterArchives;
+      semesterArchives[arcId] = {
+        id: clampString(arc.id || arcId, 80),
+        name: clampString(arc.name || arcId, 160),
+        academicYear: clampString(arc.academicYear || "", 32),
+        semester: clampString(arc.semester || "Genap", 32),
+        updatedAt: clampString(arc.updatedAt || new Date().toISOString(), 64),
+        data: cleanData,
+      };
+    });
+
   return sanitizeForFirestore({
     ownerId: uid,
     schoolName: clampString(state.schoolName, 160),
@@ -89,6 +108,7 @@ export function buildValidatedWorkbookFields(
     subjects,
     classStudents,
     colWidths,
+    semesterArchives,
   });
 }
 
@@ -112,6 +132,10 @@ export function workbookDocToRdmState(data: Record<string, unknown>): RdmAppStat
       data.colWidths && typeof data.colWidths === "object"
         ? (data.colWidths as Record<string, number>)
         : {},
+    semesterArchives:
+      data.semesterArchives && typeof data.semesterArchives === "object"
+        ? (data.semesterArchives as RdmAppState["semesterArchives"])
+        : undefined,
   };
   seedInitialScoresIfEmpty(state);
   return state;

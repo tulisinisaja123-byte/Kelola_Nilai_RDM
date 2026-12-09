@@ -233,29 +233,31 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <div className="relative inline-flex rounded-lg shadow-sm shrink-0">
             <button
               type="button"
-              onClick={onExportExcelClass}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded-l-lg flex items-center gap-1 whitespace-nowrap transition"
-              title="Unduh Excel Kelas Aktif"
-            >
-              <span>📊</span> Excel Kelas
-            </button>
-            <button
-              type="button"
               onClick={(e) => toggleMenu("export", e)}
-              className="bg-teal-700 hover:bg-teal-600 text-white font-bold px-2 py-1.5 rounded-r-lg border-l border-teal-500 flex items-center gap-1 whitespace-nowrap transition"
-              title="Opsi Ekspor Semua Kelas & Word"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 whitespace-nowrap transition"
+              title="Opsi Ekspor Excel Kelas, Semua Kelas & Word"
             >
-              <span>Ekspor</span> <span className="text-[9px]">▼</span>
+              <span>📊</span> <span>Ekspor</span> <span className="text-[9px]">▼</span>
             </button>
             {openMenu === "export" && (
-              <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-56 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
+              <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-60 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    onExportExcelClass();
+                  }}
+                  className="w-full px-3 py-2 text-left text-emerald-300 hover:bg-slate-700 flex items-center gap-2 font-bold transition"
+                >
+                  <span>📊</span> Excel Kelas Aktif (.xlsx)
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     setOpenMenu(null);
                     onExportExcelAll();
                   }}
-                  className="w-full px-3 py-2 text-left text-emerald-300 hover:bg-slate-700 flex items-center gap-2 font-bold transition"
+                  className="w-full px-3 py-2 text-left text-teal-300 hover:bg-slate-700 flex items-center gap-2 font-bold transition"
                 >
                   <span>📚</span> Excel Semua Kelas (.xlsx)
                 </button>

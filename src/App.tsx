@@ -644,6 +644,7 @@ export default function App() {
       printModalOpen ||
       aiModalOpen ||
       gasModalOpen ||
+      semesterArchivesModalOpen ||
       customDialog,
   );
 
@@ -1438,6 +1439,7 @@ export default function App() {
         setAppState(parsed);
         persistToBrowser(parsed, false);
         if (authUser) scheduleCloudSave(authUser, parsed);
+        else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, parsed);
         showToast("Backup data RDM berhasil dipulihkan.");
       } catch {
         showToast("Gagal membaca file backup JSON.");
@@ -1456,13 +1458,16 @@ export default function App() {
     const smtSlug = (nextState.semester || "Ganjil").toLowerCase();
     const archiveId = `tp_${yrSlug}_${smtSlug}`;
 
+    const arcData = JSON.parse(JSON.stringify(nextState)) as RdmAppState;
+    delete arcData.semesterArchives;
+
     nextState.semesterArchives[archiveId] = {
       id: archiveId,
       name: archiveName,
       academicYear: nextState.academicYear,
       semester: nextState.semester,
       updatedAt: new Date().toISOString(),
-      data: JSON.parse(JSON.stringify(nextState)),
+      data: arcData,
     };
 
     Object.keys(nextState.semesterArchives).forEach((id) => {
@@ -1480,6 +1485,7 @@ export default function App() {
     setAppState(nextState);
     persistToBrowser(nextState, true);
     if (authUser) scheduleCloudSave(authUser, nextState);
+    else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, nextState);
   };
 
   const handleLoadArchive = (archiveId: string) => {
@@ -1516,6 +1522,7 @@ export default function App() {
     setAppState(restored);
     persistToBrowser(restored, true);
     if (authUser) scheduleCloudSave(authUser, restored);
+    else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, restored);
   };
 
   const handleDeleteArchive = (archiveId: string) => {
@@ -1529,6 +1536,7 @@ export default function App() {
     setAppState(nextState);
     persistToBrowser(nextState, true);
     if (authUser) scheduleCloudSave(authUser, nextState);
+    else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, nextState);
   };
 
   const handleCreateNewSemester = (
@@ -1658,6 +1666,7 @@ export default function App() {
     setAppState(nextState);
     persistToBrowser(nextState, true);
     if (authUser) scheduleCloudSave(authUser, nextState);
+    else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, nextState);
   };
 
   return (
