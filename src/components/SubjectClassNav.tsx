@@ -50,6 +50,15 @@ export const SubjectClassNav: React.FC<SubjectClassNavProps> = ({
   const showParam1 = katrolMode === "linear" || katrolMode === "boost";
   const showParam2 = katrolMode === "linear";
 
+  const archives = Object.values(state.semesterArchives || {});
+  const hasArchives = archives.length > 0;
+  const archiveYears = Array.from(
+    new Set(archives.map((arc) => (arc.academicYear || "").trim()).filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+  const currentAcademicYear = (state.academicYear || "").trim();
+  const hasCurrentYearInArchives =
+    currentAcademicYear !== "" && archiveYears.includes(currentAcademicYear);
+
   return (
     <section className="bg-white rounded-xl border border-slate-200 shadow-sm px-3.5 py-2.5 no-print">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -328,12 +337,33 @@ export const SubjectClassNav: React.FC<SubjectClassNavProps> = ({
               </div>
               <div>
                 <label className="block text-[10px] text-slate-500 mb-0.5">Tahun Pelajaran</label>
-                <input
-                  type="text"
-                  value={state.academicYear || ""}
-                  onChange={(e) => onUpdateMetaField("academicYear", e.target.value)}
-                  className="w-full border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-medium bg-white"
-                />
+                {hasArchives ? (
+                  <select
+                    value={currentAcademicYear || archiveYears[0] || ""}
+                    onChange={(e) => onUpdateMetaField("academicYear", e.target.value)}
+                    title="Pilih Tahun Pelajaran dari arsip semester yang tersimpan"
+                    className="w-full border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-medium bg-white"
+                  >
+                    {!hasCurrentYearInArchives && currentAcademicYear && (
+                      <option value={currentAcademicYear}>
+                        {currentAcademicYear} (Belum Diarsip)
+                      </option>
+                    )}
+                    {archiveYears.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={state.academicYear || ""}
+                    onChange={(e) => onUpdateMetaField("academicYear", e.target.value)}
+                    placeholder="2026/2027"
+                    className="w-full border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-medium bg-white"
+                  />
+                )}
               </div>
               <div>
                 <label className="block text-[10px] text-slate-500 mb-0.5">Semester</label>

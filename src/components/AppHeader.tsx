@@ -35,6 +35,7 @@ interface AppHeaderProps {
   onForceSyncGas: () => void;
   onDownloadGasCloud: () => void;
   onDisconnectGas: () => void;
+  onOpenSemesterArchives: () => void;
 }
 
 type DropdownId = "data" | "export" | "appdist" | "account" | null;
@@ -70,6 +71,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onForceSyncGas,
   onDownloadGasCloud,
   onDisconnectGas,
+  onOpenSemesterArchives,
 }) => {
   const [openMenu, setOpenMenu] = useState<DropdownId>(null);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
@@ -217,6 +219,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             title="Pindahkan data ke laptop / HP lain lewat file Cadangan JSON"
           >
             <span>📱</span> Pindah Perangkat
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSemesterArchives}
+            className="bg-teal-700 hover:bg-teal-600 text-white font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1 whitespace-nowrap transition shrink-0 shadow-sm"
+            title="Kelola arsip semester dan buat semester baru tanpa menghapus data lalu"
+          >
+            <span>📅</span> Arsip Smt
           </button>
 
           <div className="relative inline-flex rounded-lg shadow-sm shrink-0">

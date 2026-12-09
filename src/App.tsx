@@ -13,11 +13,13 @@ import {
   PindahPerangkatModal,
   PrintPreviewModal,
   RdmTemplateFillModal,
+  SemesterArchivesModal,
   StudentsModal,
 } from "./components/RdmModals";
 import { StatusBarZoom } from "./components/StatusBarZoom";
 import { SubjectClassNav } from "./components/SubjectClassNav";
 import {
+  createDefaultClassSetting,
   loadInitialAppState,
   OFFLINE_STORAGE_KEY,
   seedInitialScoresIfEmpty,
@@ -41,6 +43,8 @@ import type {
   ColumnKatrolConfig,
   CustomDialogOptions,
   RdmAppState,
+  Student,
+  StudentPromotionConfig,
 } from "./types/rdm";
 import {
   computeClassRows,
@@ -111,6 +115,7 @@ export default function App() {
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [gasModalOpen, setGasModalOpen] = useState(false);
+  const [semesterArchivesModalOpen, setSemesterArchivesModalOpen] = useState(false);
 
   // Promise-based custom dialog state
   const [customDialog, setCustomDialog] = useState<CustomDialogOptions | null>(null);
@@ -829,6 +834,50 @@ export default function App() {
   };
 
   const handleUpdateMetaField = (field: keyof RdmAppState, value: string) => {
+    if (field === "academicYear") {
+      const currentState = appStateRef.current;
+      const archives = Object.values(currentState.semesterArchives || {});
+      if (archives.length > 0) {
+        const targetYear = value.trim();
+        if (targetYear === (currentState.academicYear || "").trim()) return;
+
+        const matchingArchives = archives.filter(
+          (arc) => (arc.academicYear || "").trim() === targetYear,
+        );
+        if (matchingArchives.length > 0) {
+          const exactMatch = matchingArchives.find((arc) => arc.semester === currentState.semester);
+          const targetArc = exactMatch || matchingArchives[0];
+          handleLoadArchive(targetArc.id);
+          showToast(`✨ Otomatis memuat arsip: TP ${targetArc.academicYear} – Smt ${targetArc.semester}`);
+        } else {
+          showToast(`⚠️ Belum ada arsip untuk TP ${targetYear}. Silakan buat semester baru terlebih dahulu via tombol "Arsip Smt".`);
+        }
+        return;
+      }
+    }
+
+    if (field === "semester") {
+      const currentState = appStateRef.current;
+      const archives = Object.values(currentState.semesterArchives || {});
+      if (archives.length > 0) {
+        const targetYear = currentState.academicYear || "2025/2026";
+        const targetSmt = value;
+
+        const yrSlug = targetYear.replace(/[^a-zA-Z0-9]/g, "_");
+        const smtSlug = targetSmt.toLowerCase();
+        const targetArcId = `tp_${yrSlug}_${smtSlug}`;
+
+        if (currentState.semesterArchives?.[targetArcId]) {
+          handleLoadArchive(targetArcId);
+          showToast(`✨ Otomatis memuat arsip: TP ${targetYear} – Smt ${targetSmt}`);
+        } else {
+          showToast(`⚠️ Belum ada arsip untuk TP ${targetYear} – Smt ${targetSmt}. Silakan buat semester baru terlebih dahulu via tombol "Arsip Smt".`);
+          return;
+        }
+        return;
+      }
+    }
+
     mutateAppState((draft) => {
       (draft as unknown as Record<string, unknown>)[field] = value;
     });
@@ -1231,6 +1280,83 @@ export default function App() {
     showToast(`Daftar ${names.length} siswa diperbarui.`);
   };
 
+  const handleMoveStudentsToClass = (
+    studentIds: string[],
+    targetClassId: string,
+    carryScores: boolean,
+  ) => {
+    const cleanTarget = targetClassId.trim().toUpperCase();
+    if (!cleanTarget || studentIds.length === 0) return;
+
+    let movedCount = 0;
+    let sourceCls = activeClassId;
+
+    mutateAppState((draft) => {
+      const subj = getActiveSubject(draft);
+      const srcClsId = getActiveClassId(draft, subj);
+      sourceCls = srcClsId;
+      if (cleanTarget === srcClsId) return;
+
+      if (!draft.classes.some((c) => c.id === cleanTarget)) {
+        draft.classes.push({ id: cleanTarget, name: cleanTarget });
+      }
+      draft.subjects.forEach((s) => {
+        const clsList = getSubjectClasses(draft, s);
+        if (!clsList.some((c) => c.id === cleanTarget)) {
+          clsList.push({ id: cleanTarget, name: cleanTarget });
+        }
+        if (!s.classSettings[cleanTarget]) {
+          const srcCs = s.classSettings[srcClsId];
+          s.classSettings[cleanTarget] = srcCs
+            ? { ...JSON.parse(JSON.stringify(srcCs)), colKatrol: {} }
+            : createDefaultClassSetting(73, 10);
+        }
+      });
+
+      const movingSet = new Set(studentIds);
+      const srcList = draft.classStudents[srcClsId] || [];
+      const movingStudents = srcList.filter((s) => movingSet.has(s.id));
+      draft.classStudents[srcClsId] = srcList.filter((s) => !movingSet.has(s.id));
+      if (!draft.classStudents[cleanTarget]) draft.classStudents[cleanTarget] = [];
+
+      movingStudents.forEach((st, idx) => {
+        const exists = draft.classStudents[cleanTarget].some((x) => x.id === st.id);
+        const destId = exists ? `${cleanTarget}_s_${Date.now()}_${idx}` : st.id;
+        draft.classStudents[cleanTarget].push({ id: destId, name: st.name });
+
+        draft.subjects.forEach((s) => {
+          if (!s.scoresByClass[cleanTarget]) s.scoresByClass[cleanTarget] = {};
+          const colCount = getSumatifColumnCount(s, cleanTarget);
+          const oldRec = s.scoresByClass[srcClsId]?.[st.id];
+          if (carryScores && oldRec) {
+            const nextS = Array.isArray(oldRec.s) ? [...oldRec.s] : [];
+            while (nextS.length < colCount) nextS.push(null);
+            s.scoresByClass[cleanTarget][destId] = {
+              s: nextS,
+              sas: oldRec.sas ?? null,
+              smtLalu: oldRec.smtLalu ?? null,
+            };
+          } else {
+            s.scoresByClass[cleanTarget][destId] = {
+              s: Array(colCount).fill(null),
+              sas: null,
+              smtLalu: null,
+            };
+          }
+          if (s.scoresByClass[srcClsId]) {
+            delete s.scoresByClass[srcClsId][st.id];
+          }
+        });
+      });
+
+      movedCount = movingStudents.length;
+    });
+
+    if (movedCount > 0) {
+      showToast(`${movedCount} siswa dipindahkan dari ${sourceCls} ke ${cleanTarget}.`);
+    }
+  };
+
   const handleUpdateTp = (idx: number, val: string) => {
     mutateAppState((draft) => {
       const subj = getActiveSubject(draft);
@@ -1320,6 +1446,220 @@ export default function App() {
     reader.readAsText(file);
   };
 
+  const handleSaveArchive = (archiveName: string) => {
+    setUndoStack((prev) => [...prev, JSON.stringify(appState)].slice(-MAX_UNDO_HISTORY));
+    setRedoStack([]);
+    const nextState = JSON.parse(JSON.stringify(appState)) as RdmAppState;
+    if (!nextState.semesterArchives) nextState.semesterArchives = {};
+
+    const yrSlug = (nextState.academicYear || "2025/2026").replace(/[^a-zA-Z0-9]/g, "_");
+    const smtSlug = (nextState.semester || "Ganjil").toLowerCase();
+    const archiveId = `tp_${yrSlug}_${smtSlug}`;
+
+    nextState.semesterArchives[archiveId] = {
+      id: archiveId,
+      name: archiveName,
+      academicYear: nextState.academicYear,
+      semester: nextState.semester,
+      updatedAt: new Date().toISOString(),
+      data: JSON.parse(JSON.stringify(nextState)),
+    };
+
+    Object.keys(nextState.semesterArchives).forEach((id) => {
+      const arc = nextState.semesterArchives![id];
+      if (
+        id !== archiveId &&
+        arc.academicYear === nextState.academicYear &&
+        arc.semester === nextState.semester
+      ) {
+        delete nextState.semesterArchives![id];
+      }
+    });
+
+    lastSnapshotRef.current = JSON.stringify(nextState);
+    setAppState(nextState);
+    persistToBrowser(nextState, true);
+    if (authUser) scheduleCloudSave(authUser, nextState);
+  };
+
+  const handleLoadArchive = (archiveId: string) => {
+    const currentState = appStateRef.current;
+    const arc = currentState.semesterArchives?.[archiveId];
+    if (!arc) return;
+    setUndoStack((prev) => [...prev, JSON.stringify(currentState)].slice(-MAX_UNDO_HISTORY));
+    setRedoStack([]);
+    const currentArchives = JSON.parse(
+      JSON.stringify(currentState.semesterArchives || {}),
+    ) as NonNullable<RdmAppState["semesterArchives"]>;
+
+    const curYear = currentState.academicYear || "2025/2026";
+    const curSmt = currentState.semester || "Genap";
+    const curYrSlug = curYear.replace(/[^a-zA-Z0-9]/g, "_");
+    const curSmtSlug = curSmt.toLowerCase();
+    const currentArcId = `tp_${curYrSlug}_${curSmtSlug}`;
+    if (currentArcId !== archiveId && currentArchives[currentArcId]) {
+      const snapshotData = JSON.parse(JSON.stringify(currentState)) as RdmAppState;
+      delete snapshotData.semesterArchives;
+      currentArchives[currentArcId] = {
+        ...currentArchives[currentArcId],
+        academicYear: curYear,
+        semester: curSmt,
+        updatedAt: new Date().toISOString(),
+        data: snapshotData,
+      };
+    }
+
+    const restored = JSON.parse(JSON.stringify(arc.data)) as RdmAppState;
+    restored.semesterArchives = currentArchives;
+    seedInitialScoresIfEmpty(restored);
+    lastSnapshotRef.current = JSON.stringify(restored);
+    setAppState(restored);
+    persistToBrowser(restored, true);
+    if (authUser) scheduleCloudSave(authUser, restored);
+  };
+
+  const handleDeleteArchive = (archiveId: string) => {
+    setUndoStack((prev) => [...prev, JSON.stringify(appState)].slice(-MAX_UNDO_HISTORY));
+    setRedoStack([]);
+    const nextState = JSON.parse(JSON.stringify(appState)) as RdmAppState;
+    if (nextState.semesterArchives && nextState.semesterArchives[archiveId]) {
+      delete nextState.semesterArchives[archiveId];
+    }
+    lastSnapshotRef.current = JSON.stringify(nextState);
+    setAppState(nextState);
+    persistToBrowser(nextState, true);
+    if (authUser) scheduleCloudSave(authUser, nextState);
+  };
+
+  const handleCreateNewSemester = (
+    newYear: string,
+    newSmt: string,
+    promotion: StudentPromotionConfig,
+  ) => {
+    setUndoStack((prev) => [...prev, JSON.stringify(appState)].slice(-MAX_UNDO_HISTORY));
+    setRedoStack([]);
+    const currentSnapshot = JSON.parse(JSON.stringify(appState)) as RdmAppState;
+
+    const curYear = currentSnapshot.academicYear || "2025/2026";
+    const curSmt = currentSnapshot.semester || "Genap";
+    const curYrSlug = curYear.replace(/[^a-zA-Z0-9]/g, "_");
+    const curSmtSlug = curSmt.toLowerCase();
+    const currentArcId = `tp_${curYrSlug}_${curSmtSlug}`;
+    const currentName = `TP ${curYear} - Smt ${curSmt}`;
+
+    const curArcData = JSON.parse(JSON.stringify(currentSnapshot)) as RdmAppState;
+    delete curArcData.semesterArchives;
+    if (!currentSnapshot.semesterArchives) currentSnapshot.semesterArchives = {};
+    currentSnapshot.semesterArchives[currentArcId] = {
+      id: currentArcId,
+      name: currentName,
+      academicYear: curYear,
+      semester: curSmt,
+      updatedAt: new Date().toISOString(),
+      data: curArcData,
+    };
+
+    const nextState = JSON.parse(JSON.stringify(currentSnapshot)) as RdmAppState;
+    nextState.academicYear = newYear;
+    nextState.semester = newSmt;
+
+    if (!promotion.carryOverStudents) {
+      nextState.classes.forEach((c) => {
+        nextState.classStudents[c.id] = [];
+      });
+    } else if (promotion.mode === "promote") {
+      const nextClassStudents: Record<string, Student[]> = {};
+      nextState.classes.forEach((c) => {
+        nextClassStudents[c.id] = [];
+      });
+
+      const ensureTargetClass = (targetId: string, sourceClassId?: string) => {
+        if (!targetId || targetId === "__GRADUATE__") return;
+        if (!nextClassStudents[targetId]) nextClassStudents[targetId] = [];
+        if (!nextState.classes.some((c) => c.id === targetId)) {
+          nextState.classes.push({ id: targetId, name: targetId });
+        }
+        nextState.subjects.forEach((subj) => {
+          const clsList = getSubjectClasses(nextState, subj);
+          if (!clsList.some((c) => c.id === targetId)) {
+            clsList.push({ id: targetId, name: targetId });
+          }
+          if (!subj.classSettings[targetId]) {
+            const srcCs = sourceClassId ? subj.classSettings[sourceClassId] : undefined;
+            subj.classSettings[targetId] = srcCs
+              ? { ...JSON.parse(JSON.stringify(srcCs)), colKatrol: {} }
+              : createDefaultClassSetting(73, 10);
+          }
+        });
+      };
+
+      const sourceClasses = [...currentSnapshot.classes];
+      Object.keys(currentSnapshot.classStudents || {}).forEach((clsId) => {
+        if (!sourceClasses.some((c) => c.id === clsId)) {
+          sourceClasses.push({ id: clsId, name: clsId });
+        }
+      });
+
+      sourceClasses.forEach((srcCls) => {
+        const stList = currentSnapshot.classStudents[srcCls.id] || [];
+        const defaultTarget = promotion.classMapping[srcCls.id] || srcCls.id;
+        ensureTargetClass(defaultTarget, srcCls.id);
+
+        stList.forEach((st, idx) => {
+          const override = promotion.studentOverrides?.[`${srcCls.id}::${st.id}`];
+          const targetId = override || defaultTarget;
+          if (!targetId || targetId === "__GRADUATE__") return;
+
+          ensureTargetClass(targetId, srcCls.id);
+          const exists = nextClassStudents[targetId].some((x) => x.id === st.id);
+          const finalId = exists ? `${targetId}_s_${Date.now()}_${idx}` : st.id;
+          nextClassStudents[targetId].push({ id: finalId, name: st.name });
+        });
+      });
+
+      nextState.classStudents = nextClassStudents;
+    }
+
+    nextState.subjects.forEach((subj) => {
+      if (!subj.scoresByClass) subj.scoresByClass = {};
+      getSubjectClasses(nextState, subj).forEach((cls) => {
+        subj.scoresByClass[cls.id] = {};
+        const stList = nextState.classStudents[cls.id] || [];
+        const cs = subj.classSettings[cls.id];
+        const sumCount = cs?.tps?.length || 10;
+        stList.forEach((st) => {
+          subj.scoresByClass[cls.id][st.id] = {
+            s: Array.from({ length: sumCount }, () => null),
+            sas: null,
+            smtLalu: null,
+          };
+        });
+      });
+    });
+
+    const nextYrSlug = newYear.replace(/[^a-zA-Z0-9]/g, "_");
+    const nextSmtSlug = newSmt.toLowerCase();
+    const targetArcId = `tp_${nextYrSlug}_${nextSmtSlug}`;
+
+    const targetArcData = JSON.parse(JSON.stringify(nextState)) as RdmAppState;
+    delete targetArcData.semesterArchives;
+    if (!nextState.semesterArchives) nextState.semesterArchives = {};
+    nextState.semesterArchives[targetArcId] = {
+      id: targetArcId,
+      name: `TP ${newYear} - Smt ${newSmt}`,
+      academicYear: newYear,
+      semester: newSmt,
+      updatedAt: new Date().toISOString(),
+      data: targetArcData,
+    };
+
+    seedInitialScoresIfEmpty(nextState);
+    lastSnapshotRef.current = JSON.stringify(nextState);
+    setAppState(nextState);
+    persistToBrowser(nextState, true);
+    if (authUser) scheduleCloudSave(authUser, nextState);
+  };
+
   return (
     <div className="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col pb-9">
       <AppHeader
@@ -1353,6 +1693,7 @@ export default function App() {
         onForceSyncGas={handleForceSyncGas}
         onDownloadGasCloud={handleDownloadGasCloud}
         onDisconnectGas={handleDisconnectGas}
+        onOpenSemesterArchives={() => setSemesterArchivesModalOpen(true)}
       />
 
       <main
@@ -1473,8 +1814,10 @@ export default function App() {
         open={studentsModalOpen}
         classId={activeClassId}
         students={activeStudents}
+        availableClasses={appState.classes}
         onClose={() => setStudentsModalOpen(false)}
         onSave={handleSaveStudentsList}
+        onMoveStudents={handleMoveStudentsToClass}
         onToast={showToast}
       />
 
@@ -1530,6 +1873,17 @@ export default function App() {
         }}
         onClose={() => setAiModalOpen(false)}
         onApplyTps={handleApplyAiTps}
+        onToast={showToast}
+      />
+
+      <SemesterArchivesModal
+        open={semesterArchivesModalOpen}
+        state={appState}
+        onClose={() => setSemesterArchivesModalOpen(false)}
+        onSaveArchive={handleSaveArchive}
+        onLoadArchive={handleLoadArchive}
+        onDeleteArchive={handleDeleteArchive}
+        onCreateNewSemester={handleCreateNewSemester}
         onToast={showToast}
       />
 

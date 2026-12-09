@@ -45,6 +45,15 @@ export interface SubjectData {
   scoresByClass: Record<string, Record<string, StudentScoreRecord>>;
 }
 
+export interface SemesterArchiveItem {
+  id: string;
+  name: string;
+  academicYear: string;
+  semester: string;
+  updatedAt: string;
+  data: RdmAppState;
+}
+
 export interface RdmAppState {
   schoolName: string;
   academicYear: string;
@@ -58,6 +67,7 @@ export interface RdmAppState {
   classes: ClassRef[];
   classStudents: Record<string, Student[]>;
   subjects: SubjectData[];
+  semesterArchives?: Record<string, SemesterArchiveItem>;
 }
 
 export interface IntervalBounds {
@@ -103,3 +113,11 @@ export interface CustomDialogOptions {
   placeholder?: string;
   confirmText?: string;
 }
+
+export interface StudentPromotionConfig {
+  carryOverStudents: boolean;
+  mode: "same" | "promote";
+  classMapping: Record<string, string>;
+  studentOverrides?: Record<string, string>;
+}
+

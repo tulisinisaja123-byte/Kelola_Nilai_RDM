@@ -327,3 +327,48 @@ export function calcColMean(vals: Array<number | string | null | undefined>): st
     .map(Number);
   return clean.length > 0 ? (clean.reduce((a, b) => a + b, 0) / clean.length).toFixed(1) : "-";
 }
+
+export function suggestNextLevelClass(className: string): {
+  target: string | null;
+  isGraduating: boolean;
+} {
+  const trimmed = (className || "").trim();
+  if (!trimmed) return { target: null, isGraduating: false };
+
+  const romanRules: Array<{ pattern: RegExp; next: string | null }> = [
+    { pattern: /^XII(?=$|[-_\s.])/i, next: null },
+    { pattern: /^XI(?=$|[-_\s.])/i, next: "XII" },
+    { pattern: /^X(?=$|[-_\s.])/i, next: "XI" },
+    { pattern: /^IX(?=$|[-_\s.])/i, next: null },
+    { pattern: /^VIII(?=$|[-_\s.])/i, next: "IX" },
+    { pattern: /^VII(?=$|[-_\s.])/i, next: "VIII" },
+    { pattern: /^VI(?=$|[-_\s.])/i, next: null },
+    { pattern: /^V(?=$|[-_\s.])/i, next: "VI" },
+    { pattern: /^IV(?=$|[-_\s.])/i, next: "V" },
+    { pattern: /^III(?=$|[-_\s.])/i, next: "IV" },
+    { pattern: /^II(?=$|[-_\s.])/i, next: "III" },
+    { pattern: /^I(?=$|[-_\s.])/i, next: "II" },
+  ];
+
+  for (const rule of romanRules) {
+    if (rule.pattern.test(trimmed)) {
+      if (rule.next === null) return { target: null, isGraduating: true };
+      return { target: trimmed.replace(rule.pattern, rule.next), isGraduating: false };
+    }
+  }
+
+  const numMatch = trimmed.match(/^(1[0-2]|[1-9])(?=$|[-_\s.A-Za-z])/);
+  if (numMatch) {
+    const level = Number(numMatch[1]);
+    if (level === 12 || level === 9 || level === 6) {
+      return { target: null, isGraduating: true };
+    }
+    return {
+      target: String(level + 1) + trimmed.slice(numMatch[1].length),
+      isGraduating: false,
+    };
+  }
+
+  return { target: trimmed, isGraduating: false };
+}
+

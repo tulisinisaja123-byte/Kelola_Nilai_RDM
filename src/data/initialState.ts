@@ -30,6 +30,26 @@ export function seedInitialScoresIfEmpty(state: RdmAppState): void {
   if (state.principalName === undefined) state.principalName = "";
   if (state.principalNip === undefined) state.principalNip = "";
 
+  if (state.semesterArchives) {
+    const seenMap: Record<string, string> = {};
+    const cleanedArchives: Record<string, any> = {};
+    Object.entries(state.semesterArchives).forEach(([id, arc]) => {
+      const key = `${arc.academicYear}_${arc.semester}`;
+      if (!seenMap[key]) {
+        seenMap[key] = id;
+        cleanedArchives[id] = arc;
+      } else {
+        const existing = cleanedArchives[seenMap[key]];
+        if (new Date(arc.updatedAt || 0) > new Date(existing.updatedAt || 0)) {
+          delete cleanedArchives[seenMap[key]];
+          cleanedArchives[id] = arc;
+          seenMap[key] = id;
+        }
+      }
+    });
+    state.semesterArchives = cleanedArchives;
+  }
+
   state.subjects.forEach((subj) => {
     if (!subj.classSettings) subj.classSettings = {};
     if (!subj.scoresByClass) subj.scoresByClass = {};
