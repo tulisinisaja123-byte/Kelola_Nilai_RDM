@@ -45,13 +45,13 @@ interface SemesterScope {
   note: string;
 }
 
-export interface GeneratedTpItem {
+interface GeneratedTpItem {
   lingkup: string;
   kbc: string;
   tp: string;
 }
 
-export interface GeneratedCpAtpPayload {
+interface GeneratedCpAtpPayload {
   cp: string;
   items: GeneratedTpItem[];
 }
@@ -214,7 +214,7 @@ function findSemesterViolation(items: GeneratedTpItem[], scope: SemesterScope | 
 }
 
 const KBC_VALUE_IN_TP_RE =
-  /allah|tuhan|ilahi|syukur|hikmah|penciptaan|ciptaan|sunatullah|akhlak|amanah|kasih sayang|peduli lingkungan|kelestarian|lestari|sesama|empati|toleran|tasamuh|musyawarah|syura|tanah air|kemaslahatan|kebajikan|karunia|welas asih|cinta ilmu|cinta alam|cinta lingkungan|cinta diri|cinta sesama/i;
+  /allah|tuhan|ilahi|syukur|hikmah|penciptaan|ciptaan|sunatullah|akhlak|amanah|kasih sayang|peduli|kelestarian|lestari|alam|lingkungan|sesama|empati|toleran|tasamuh|musyawarah|syura|tanah air|bangsa|kemaslahatan|kebajikan|karunia|welas asih|cinta|iman|takwa|kewargaan|kritis|kreatif|kreativitas|kolabora|mandiri|kemandirian|kesehatan|sehat|komunika|teliti|cermat|jujur|tanggung jawab|santun|harmonis|kebinekaan/i;
 
 function findMissingKbcInTp(items: GeneratedTpItem[], isKbc: boolean): string[] {
   if (!isKbc || !items?.length) return [];
@@ -222,10 +222,45 @@ function findMissingKbcInTp(items: GeneratedTpItem[], isKbc: boolean): string[] 
   items.forEach((it, idx) => {
     const tpText = String(it.tp || "");
     if (!KBC_VALUE_IN_TP_RE.test(tpText)) {
-      missing.push(`TP ${idx + 1} (${it.lingkup || "-"}) belum mencantumkan nilai KBC/Panca Cinta langsung di dalam teks 'tp'`);
+      missing.push(`TP ${idx + 1} (${it.lingkup || "-"}) belum memadukan nilai karakter/Panca Cinta/DPL secara alami di dalam teks 'tp'`);
     }
   });
   return missing;
+}
+
+function findMonotonousTpPatterns(items: GeneratedTpItem[]): string[] {
+  if (!items || items.length < 3) return [];
+  const issues: string[] = [];
+  const kkoCounts = new Map<string, number>();
+  const endingCounts = new Map<string, number>();
+
+  items.forEach((it) => {
+    const words = String(it.tp || "")
+      .toLowerCase()
+      .replace(/[.,;:!?]/g, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.length >= 1) {
+      kkoCounts.set(words[0], (kkoCounts.get(words[0]) || 0) + 1);
+    }
+    if (words.length >= 4) {
+      const ending = words.slice(-4).join(" ");
+      endingCounts.set(ending, (endingCounts.get(ending) || 0) + 1);
+    }
+  });
+
+  for (const [kko, cnt] of kkoCounts.entries()) {
+    if (cnt >= 3) {
+      issues.push(`KKO awal "${kko}" diulang ${cnt} kali — harus bervariasi (Bloom C2–C6)`);
+    }
+  }
+  for (const [ending, cnt] of endingCounts.entries()) {
+    if (cnt >= 3) {
+      issues.push(`ujung kalimat "${ending}" diulang ${cnt} kali — terlalu monoton`);
+    }
+  }
+  return issues;
 }
 
 function parseLooseJson(txt: string): GeneratedCpAtpPayload | null {
@@ -399,6 +434,162 @@ function discoverOllamaConfig(): OllamaConfig | null {
   return { baseUrl: cleanBase, model, apiKey };
 }
 
+function getOfficialCpElementHint(mapel: string, kelas: string): string {
+  const m = String(mapel || "").toLowerCase();
+  const fase = inferPhaseFromClassName(kelas);
+  if (/fisika|ipa\s*fisika/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): (1) Pemahaman Fisika — penguasaan konsep/hukum alam, pemodelan matematis, analisis fenomena, dan penerapan teknologi ramah lingkungan; (2) Keterampilan Proses — mengamati, mempertanyakan/memprediksi, merencanakan penyelidikan, mengolah/menganalisis data pengukuran, mengevaluasi ketidakpastian, dan mengomunikasikan hasil.`;
+  }
+  if (/kimia/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): (1) Pemahaman Kimia — struktur materi, reaksi & stoikiometri, energetika, kesetimbangan, dan kimia hijau berkelanjutan; (2) Keterampilan Proses — eksperimen laboratorium aman, pengolahan data kuantitatif, dan komunikasi ilmiah.`;
+  }
+  if (/biologi/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): (1) Pemahaman Biologi — struktur-fungsi sistem kehidupan, mekanisme proses biologis, keanekaragaman hayati, dan ekologi; (2) Keterampilan Proses — observasi mikroskopis/lapangan, analisis data eksperimen, dan solusi pelestarian hayati.`;
+  }
+  if (/matematika/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Elemen Bilangan, Aljabar & Fungsi, Pengukuran, Geometri, serta Analisis Data & Peluang dengan penekanan pada penalaran matematis, pemodelan masalah kontekstual, representasi simbolik/grafis, dan pembuktian logis.`;
+  }
+  if (/bahasa indonesia/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Menyimak, Membaca & Memirsa, Berbicara & Mempresentasikan, serta Menulis berbagai genre teks (laporan, eksposisi, argumentasi, narasi, sastra) secara kritis, santun, dan berbasis bukti.`;
+  }
+  if (/inggris/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Listening-Speaking, Reading-Viewing, dan Writing-Presenting teks multimodal sesuai konteks sosial, struktur teks, dan unsur kebahasaan yang komunikatif.`;
+  }
+  if (/ipa\b/.test(m) && !/fisika|kimia|biologi/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): (1) Pemahaman IPA — pengukuran, zat dan perubahannya, energi, sistem kehidupan, serta fenomena bumi-antariksa; (2) Keterampilan Proses — observasi, merumuskan hipotesis, penyelidikan ilmiah, pengolahan data, dan komunikasi hasil.`;
+  }
+  if (/sejarah|geografi|ekonomi|sosiologi|ips/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Pemahaman Konsep ilmu sosial/humaniora serta Keterampilan Proses (mengamati fenomena sosial-spasial-ekonomi/historis, meneliti sumber primer, menganalisis sebab-akibat, dan merefleksikan solusi bagi masyarakat).`;
+  }
+  if (/pancasila|ppkn|pkn/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Pancasila, Undang-Undang Dasar Negara Republik Indonesia Tahun 1945, Bhinneka Tunggal Ika, dan Negara Kesatuan Republik Indonesia yang diwujudkan dalam sikap demokratis, toleran, dan taat hukum.`;
+  }
+  if (/informatika|koding|kka/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Berpikir Komputasional, Literasi Digital & Etika AI, Algoritma & Pemrograman, Analisis Data, serta Sistem Komputer/Jaringan untuk pemecahan masalah nyata.`;
+  }
+  if (/pai|fiqih|fikih|akidah|akhlak|qur.?an|hadis|ski|arab/.test(m)) {
+    return `Acuan Elemen CP KMA Kemenag (${fase}): penguasaan dalil/teks keagamaan, pemahaman makna dan hikmah syariat secara moderat (tawasuth) dan toleran (tasamuh), serta pengamalan akhlak mulia dalam kehidupan sehari-hari.`;
+  }
+  if (/pjok|jasmani|olahraga/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Keterampilan Gerak, Pengetahuan Gerak, Pemanfaatan Gerak & Kebugaran Jasmani, serta Pengembangan Karakter sportivitas dan pola hidup sehat.`;
+  }
+  if (/seni|prakarya|budaya/.test(m)) {
+    return `Acuan Elemen CP BSKAP (${fase}): Mengalami, Menciptakan, Merefleksikan, Berpikir dan Bekerja Artistik, serta Berdampak melalui karya seni/prakarya yang kreatif dan menghargai budaya Nusantara.`;
+  }
+  return `Acuan Elemen CP BSKAP/KMA (${fase}): padukan penguasaan konsep esensial mapel, keterampilan proses/praktik nyata, literasi-numerasi, serta sikap karakter positif yang relevan.`;
+}
+
+function extractTopicKeywords(text: string): string[] {
+  const stop = new Set([
+    "buatkan", "susun", "materi", "semester", "ganjil", "genap", "kelas", "kurikulum",
+    "merdeka", "berbasis", "cinta", "mapel", "pelajaran", "peserta", "didik", "siswa",
+    "tujuan", "pembelajaran", "capaian", "rdm", "format", "untuk", "dalam", "dengan",
+    "yang", "dan", "atau", "pada", "dari", "fase", "madrasah", "aliyah", "tsanawiyah",
+  ]);
+  return String(text || "")
+    .replace(/[^a-zA-Z0-9\s-]/g, " ")
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 5 && !stop.has(w.toLowerCase()))
+    .slice(0, 3);
+}
+
+async function fetchWikiExtract(baseUrl: string, query: string, limit: number, mapelLower: string): Promise<string[]> {
+  try {
+    const url =
+      `${baseUrl}?action=query&prop=extracts&exintro=1&explaintext=1&exchars=260&generator=search&gsrsearch=` +
+      encodeURIComponent(query) +
+      `&gsrlimit=${limit}&format=json`;
+    const resp = await fetch(url, {
+      headers: { "User-Agent": "RDM-AI-Curriculum-Helper/1.0" },
+      signal: AbortSignal.timeout(1800),
+    });
+    if (!resp.ok) return [];
+    const data = (await resp.json()) as {
+      query?: { pages?: Record<string, { title?: string; extract?: string }> };
+    };
+    const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+    const allowMedia = /seni|bahasa|sastra/.test(mapelLower);
+    const qTokens = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length >= 4);
+    const scored: Array<{ text: string; score: number }> = [];
+    for (const p of pages) {
+      const title = String(p.title || "").trim();
+      const ext = String(p.extract || "").replace(/\s+/g, " ").trim();
+      if (!title || !ext || ext.length <= 40) continue;
+      if (
+        /^(SMA|SMK|SMP|SD|MTs|MA|MAN|Universitas|Daftar sekolah|Kabupaten|Kecamatan)\b/i.test(title) ||
+        /sekolah menengah|madrasah aliyah/i.test(title)
+      ) {
+        continue;
+      }
+      if (!allowMedia && /film dokumenter|album studio|sinetron|acara televisi|permainan video/i.test(ext)) {
+        continue;
+      }
+      const tl = title.toLowerCase();
+      const score = qTokens.reduce((acc, tok) => acc + (tl.includes(tok) ? 2 : 0), 0);
+      scored.push({ text: `- ${title}: ${ext}`, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 2).map((s) => s.text);
+  } catch {
+    return [];
+  }
+}
+
+async function fetchIndonesianReferenceContext(
+  mapel: string,
+  allowedTopics: string[],
+  fixedTopics: string[],
+  promptText = "",
+): Promise<string> {
+  const cleanMapel = String(mapel || "").trim();
+  const mapelLower = cleanMapel.toLowerCase();
+  const baseTopics =
+    fixedTopics.length > 0
+      ? fixedTopics.slice(0, 3)
+      : allowedTopics.length > 0
+        ? allowedTopics.slice(0, 3)
+        : extractTopicKeywords(promptText);
+
+  const rawQueries = [...baseTopics, cleanMapel];
+  const seenQ = new Set<string>();
+  const queries: string[] = [];
+  for (const q of rawQueries) {
+    const t = q.trim();
+    const k = t.toLowerCase();
+    if (t && !seenQ.has(k)) {
+      seenQ.add(k);
+      queries.push(t);
+    }
+  }
+  if (queries.length === 0) return "";
+
+  const wikiJobs = queries.slice(0, 4).map((q) => fetchWikiExtract("https://id.wikipedia.org/w/api.php", q, 3, mapelLower));
+  const bookJobs = queries.slice(0, 2).map((q) => fetchWikiExtract("https://id.wikibooks.org/w/api.php", q, 1, mapelLower));
+  const settled = await Promise.all([...wikiJobs, ...bookJobs]);
+
+  const seenSnippets = new Set<string>();
+  const snippets: string[] = [];
+  for (const group of settled) {
+    for (const item of group) {
+      const key = item.slice(0, 45).toLowerCase();
+      if (!seenSnippets.has(key)) {
+        seenSnippets.add(key);
+        snippets.push(item);
+      }
+    }
+  }
+
+  if (snippets.length === 0) return "";
+  return (
+    "REFERENSI KONSEP & BUKU AJAR INDONESIA (jadikan rujukan ketepatan istilah ilmiah/akademis, olah menjadi kalimat TP rapor yang natural):\n" +
+    snippets.slice(0, 6).join("\n")
+  );
+}
+
 function buildCpAtpPromptParts(params: {
   promptText: string;
   mapel: string;
@@ -410,58 +601,84 @@ function buildCpAtpPromptParts(params: {
   style: string;
   fixedTopics: string[];
   promptEdited?: boolean;
+  liveWebRef?: string;
 }) {
-  const { promptText, mapel, kelas, semester, kurikulum, count, isAutoMode, style, fixedTopics, promptEdited } = params;
+  const {
+    promptText,
+    mapel,
+    kelas,
+    semester,
+    kurikulum,
+    count,
+    isAutoMode,
+    style,
+    fixedTopics,
+    promptEdited,
+    liveWebRef,
+  } = params;
   const isKbc = kurikulum.toLowerCase().includes("cinta") || kurikulum.toLowerCase().includes("kbc");
   const fase = inferPhaseFromClassName(kelas);
   const hasFixedTopics = fixedTopics && fixedTopics.length > 0;
   const isBebas = style === "bebas";
   const sc = promptEdited ? null : getSemesterScope(mapel, kelas, semester, kurikulum);
+  const cpHint = getOfficialCpElementHint(mapel, kelas);
 
   const rdmTpFormatRules =
     "ATURAN WAJIB FORMAT TP RAPOR DIGITAL MADRASAH (RDM — HARUS DIPATUHI): " +
-    "1) Di rapor RDM, sistem otomatis menambahkan predikat di depan teks TP seperti 'Menunjukkan penguasaan yang baik dalam [TP]', 'Perlu bimbingan dalam [TP]', atau 'Peserta didik mampu [TP]'. " +
-    "2) Karena itu, field 'tp' DILARANG KERAS diawali kata 'Peserta didik mampu', 'Peserta didik dapat', 'Siswa mampu', 'Ananda mampu', 'Ananda menunjukkan', 'Menunjukkan penguasaan...', atau 'Perlu bimbingan...'. " +
-    "3) Field 'tp' WAJIB langsung dimulai dari Kata Kerja Operasional (KKO) berhuruf awal KECIL (lowercase), contoh BENAR: 'mengidentifikasi besaran dan satuan dalam pengukuran menggunakan alat ukur yang sesuai'. Contoh SALAH: 'Mengidentifikasi...' atau 'Peserta didik mampu mengidentifikasi...'. " +
-    "4) Field 'tp' DILARANG diakhiri tanda titik (.) atau tanda baca penutup di akhir kalimat, karena RDM akan menyambungnya otomatis di paragraf rapor. " +
-    "5) Panjang field 'tp' HARUS ringkas dan padat (antara 60 hingga 115 karakter, maksimal 120 karakter) agar tidak terpotong di kolom database RDM dan tetap nyaman dibaca saat dua TP digabungkan. " +
-    "6) Field 'lingkup' adalah judul sub-materi singkat (2–6 kata, unik per item, bukan kalimat panjang). ";
+    "1) Di rapor RDM, sistem otomatis menyambung predikat di depan teks TP menjadi DUA kemungkinan: 'Menunjukkan penguasaan yang baik dalam [TP].' dan 'Perlu bimbingan dalam [TP].'. " +
+    "2) UJI KELUWESAN DUA ARAH: Pastikan teks 'tp' terdengar lugas, sopan, baku, dan cocok saat disambung setelah 'Menunjukkan penguasaan yang baik dalam ...' MAUPUN 'Perlu bimbingan dalam ...' — hindari kalimat terlalu panjang/berbelit atau anak kalimat pujian yang kaku di belakang. " +
+    "3) Field 'tp' DILARANG diawali subjek/predikat ('Peserta didik mampu', 'Ananda...', 'Menunjukkan penguasaan...'), WAJIB langsung dimulai dari Kata Kerja Operasional (KKO) berhuruf awal KECIL (lowercase), tidak diakhiri tanda titik/koma, panjang IDEAL 65–108 karakter (HARUS <= 115 karakter, jangan melebihi 120 karakter!). " +
+    "4) Field 'lingkup' adalah judul sub-materi spesifik (2–6 kata, unik per item, bukan kalimat panjang). ";
+
+  const referenceAndDiversityRules =
+    "ATURAN REFERENSI KURIKULUM RESMI & ANTI-MONOTON (WAJIB): " +
+    `1) ${cpHint} ` +
+    "2) Susun 'cp' (2–3 kalimat padat dan otoritatif dalam bahasa Indonesia mengalir tanpa kapitalisasi nama dimensi di tengah kalimat) merujuk langsung elemen Pemahaman Konsep dan Keterampilan Proses resmi BSKAP Kemendikdasmen / KMA Kemenag untuk semester & fase ini, serta manfaatkan REFERENSI KONSEP & BUKU AJAR di bawah agar istilah keilmuannya akurat. " +
+    "3) Variasi KKO (Taksonomi Bloom Revisi C2–C6 / SOLO): setiap butir 'tp' WAJIB diawali KKO berbeda sesuai jenjang belajar (misalnya: menjelaskan, mengklasifikasikan, membandingkan, menganalisis, membuktikan, merancang, memecahkan masalah, mengevaluasi, menyajikan). DILARANG mengulang KKO awal yang sama pada beberapa TP! " +
+    "4) Konteks Spesifik Materi: sertakan konsep/alat/fenomena/metode/penerapan nyata yang khas dari materi tersebut (hindari kalimat umum seperti 'memahami materi X dengan baik'). ";
 
   const isDeepLearning = /deep\s*learning/i.test(kurikulum);
   const isK13 = /2013|k-13|k13/i.test(kurikulum);
 
   const curriculumStyleRules = isKbc
-    ? "ATURAN WAJIB KBC (HARUS TERLIHAT NYATA DI TEKS DESKRIPSI `tp` DAN `cp` — BUKAN HANYA DI FIELD `kbc`): " +
-      "Pengguna memilih Kurikulum Merdeka Berbasis Cinta (KBC Kemenag) agar DESKRIPSI `tp` BERBEDA JELAS dari Kurikulum Merdeka biasa. " +
-      "1) Wajib mengisi field 'kbc' dengan format singkat 'Pilar Panca Cinta (Dimensi Profil Lulusan)', contoh: 'Cinta Ilmu (Penalaran Kritis)', 'Cinta Lingkungan (Kewargaan)', 'Cinta Diri dan Sesama Manusia (Kolaborasi)', 'Cinta Allah SWT dan Rasul-Nya (Keimanan dan Ketakwaan)', 'Cinta Tanah Air (Kewargaan)'. " +
-      "Acuan KBC: " +
+    ? "ATURAN WAJIB KBC (KMA 1503/2025 & PERMENDIKDASMEN 10/2025 — HARUS LUWES & COCOK UNTUK RAPOR): " +
+      "1) Wajib mengisi field 'kbc' dengan format persis 'Nama Resmi Pilar Panca Cinta (Dimensi Profil Lulusan)', memakai nama pilar lengkap: 'Cinta Allah SWT dan Rasul-Nya', 'Cinta Ilmu', 'Cinta Lingkungan', 'Cinta Diri dan Sesama Manusia', atau 'Cinta Tanah Air'. WAJIB memvariasikan pasangan pilar + dimensi antar-butir TP sesuai karakter topiknya. " +
+      "Acuan KBC lengkap: " +
       ACUAN_KBC_REF +
       " Daftar 8 dimensi: " +
       DELAPAN_DIMENSI_NAMES.join(", ") +
       ". " +
-      "2) YANG TERPENTING: Di dalam kalimat field 'tp' ITU SENDIRI, WAJIB tertulis eksplisit nilai KBC / Panca Cinta-nya (contoh: '...sebagai wujud syukur atas keagungan ciptaan Allah SWT', '...untuk menyingkap hikmah ilmu dan kebesaran Tuhan', '...dengan penuh kasih sayang menjaga kelestarian alam ciptaan Tuhan', '...secara empati, toleran, dan saling menghargai sesama', '...dengan sikap jujur dan amanah demi kemaslahatan tanah air'). " +
-      "DILARANG KERAS hanya menulis kata umum seperti 'secara teliti dan logis' atau 'secara kritis' di field 'tp' tanpa frasa nilai KBC/Panca Cinta, karena deskripsi ini harus membedakan rapor KBC dari rapor umum! " +
-      "3) Di dalam field 'cp', ikut sertakan juga semangat Panca Cinta (syukur, hikmah ilmu, kasih sayang pada alam dan sesama, cinta tanah air)."
+      "2) RUMUS KBC FIELD 'tp': gabungkan Kata Kerja Operasional (KKO awal kecil) + Materi Pokok & Konteks Spesifik + Nilai Panca Cinta / DPL yang relevan (maks. 115 karakter, tanpa titik akhir). " +
+      "3) GAYA BAHASA ALAMI RAPOR (SANGAT PENTING): JANGAN menempelkan slogan kaku seperti '...untuk menumbuhkan cinta ilmu', '...demi cinta lingkungan', atau '...sebagai bentuk ketaatan' secara berulang di ujung kalimat! Rajut nilai Panca Cinta / DPL menjadi bahasa pendidikan Indonesia yang menyatu alami, misalnya: " +
+      "'menjelaskan mekanisme transformasi energi pada pembangkit listrik secara cermat dan bernalar kritis', " +
+      "'mengklasifikasikan sumber energi terbarukan dan fosil dengan kepedulian terhadap kelestarian lingkungan', " +
+      "'menganalisis gejala efek rumah kaca beserta langkah mitigasinya secara teliti dan bertanggung jawab', " +
+      "'merancang gagasan penghematan energi ramah lingkungan melalui kerja sama tim yang kreatif dan komunikatif'. " +
+      "4) Di dalam field 'cp', padukan kompetensi keilmuan mapel dengan semangat panca cinta dan profil lulusan secara natural."
     : isDeepLearning
-      ? "KHUSUS KURIKULUM MERDEKA DEEP LEARNING (HARUS TERLIHAT DI TEKS `tp`): " +
-        "Setiap deskripsi `tp` WAJIB mencerminkan pembelajaran mendalam (Mindful, Meaningful, Joyful): penyelidikan inkuiri bermakna, refleksi kritis, dan pemecahan masalah nyata (misal '...melalui penyelidikan bermakna dan refleksi untuk solusi nyata'). Isi field 'kbc' dengan string kosong ''."
+      ? "KHUSUS KURIKULUM MERDEKA DEEP LEARNING: " +
+        "Setiap deskripsi `tp` WAJIB bervariasi dan mencerminkan pembelajaran mendalam (inkuiri bermakna, refleksi kritis, transfer konsep, atau pemecahan masalah nyata) dalam bahasa rapor yang natural. Field `cp` ditulis 2–3 kalimat mendalam sesuai CP BSKAP. Isi field 'kbc' dengan string kosong ''."
       : isK13
-        ? "KHUSUS KURIKULUM 2013 (K-13 — HARUS TERLIHAT DI TEKS `tp`): " +
-          "Setiap deskripsi `tp` WAJIB menekankan pencapaian kompetensi pengetahuan konseptual (KI-3) serta keterampilan praktik/penyajian (KI-4), misal '...secara konseptual dan menyajikan hasil pengamatan secara terampil'. Isi field 'kbc' dengan string kosong ''."
-        : "KHUSUS KURIKULUM MERDEKA REGULER: Tulis deskripsi `tp` secara lugas, akademis, fokus pada penguasaan konsep dan keterampilan ilmiah tanpa muatan religius KBC khusus Kemenag. Isi field 'kbc' dengan string kosong ''.";
+        ? "KHUSUS KURIKULUM 2013 (K-13): " +
+          "Setiap deskripsi `tp` WAJIB bervariasi menekankan penguasaan pengetahuan konseptual (KI-3) serta keterampilan praktik/eksperimen/penyajian (KI-4) secara spesifik per materi. Field `cp` merangkum KI-3 & KI-4 semester. Isi field 'kbc' dengan string kosong ''."
+        : "KHUSUS KURIKULUM MERDEKA REGULER: Tulis `cp` (2–3 kalimat padat mengacu CP BSKAP) dan deskripsi `tp` secara akademis, kaya konteks ilmiah/praktik, luwes dibaca di rapor, dan bervariasi KKO-nya tanpa muatan religius KBC khusus Kemenag. Isi field 'kbc' dengan string kosong ''.";
 
   const makeSystemPrompt = (withSearch: boolean) =>
     isBebas
-      ? `Jawablah dengan gaya bahasa natural, mengalir, dan lengkap sesuai kurikulum ${kurikulum} untuk ${mapel} ${kelas} Semester ${semester}. Jangan memotong kalimat agar muat kolom RDM. ${curriculumStyleRules}`
+      ? `Jawablah dengan gaya bahasa natural, akademis, kaya referensi kurikulum resmi, dan lengkap sesuai ${kurikulum} untuk ${mapel} ${kelas} Semester ${semester}. Jangan memotong kalimat agar muat kolom RDM. ${referenceAndDiversityRules} ${curriculumStyleRules}`
       : hasFixedTopics
-        ? "Anda adalah pakar kurikulum madrasah dan Rapor Digital Madrasah (RDM) Kemenag RI. Daftar materi sudah diberikan langsung oleh guru (pengguna) sebagai sumber kebenaran utama — JANGAN mengganti, menambah, mengurangi, atau menukar urutan materinya. Tugas Anda adalah menyusun CP Semester dan merapikan setiap materi menjadi Lingkup Materi + TP RDM yang 100% sesuai aturan RDM dan ciri khas kurikulum berikut.\n" +
-          `CP yang ditulis harus merangkum daftar materi tersebut untuk ${kelas} (${fase}) Semester ${semester}.\n` +
+        ? "Anda adalah pakar kurikulum madrasah, penyusun modul ajar CP/ATP BSKAP & Kemenag RI, dan Rapor Digital Madrasah (RDM). Daftar materi sudah diberikan langsung oleh guru (pengguna) sebagai sumber kebenaran utama — JANGAN mengganti, menambah, mengurangi, atau menukar urutan materinya. " +
+          (withSearch
+            ? `Gunakan Google Search terlebih dahulu untuk mencari referensi resmi CP/ATP dan contoh Tujuan Pembelajaran ${mapel} ${kelas} Semester ${semester} di Indonesia untuk materi-materi tersebut agar istilah, kedalaman konsep, dan redaksi TP sangat akurat dan natural.`
+            : "Susun CP Semester dan Lingkup Materi spesifik + TP RDM yang kaya referensi keilmuan, luwes dibaca di rapor, serta bervariasi KKO-nya.") +
+          `\nCP yang ditulis harus merangkum daftar materi tersebut untuk ${kelas} (${fase}) Semester ${semester}.\n` +
           rdmTpFormatRules +
+          referenceAndDiversityRules +
           curriculumStyleRules
         : "Anda adalah pakar kurikulum pendidikan Indonesia resmi Kemendikdasmen (BSKAP) dan Kementerian Agama (KMA Kurikulum Merdeka & Kurikulum Merdeka Berbasis Cinta / KBC) untuk Rapor Digital Madrasah (RDM). " +
           (withSearch
-            ? `Langkah 1 (wajib): gunakan Google Search untuk mencari daftar materi / lingkup materi resmi ${mapel} ${kelas} Semester ${semester} Kurikulum Merdeka di Indonesia. Langkah 2: HANYA pakai materi dari daftar hasil pencarian itu — jangan menambahkan materi semester lain, kelas lain, atau kurikulum lama. Langkah 3: sebelum menjawab, periksa ulang setiap item agar benar-benar sesuai ${kelas} (${fase}) Semester ${semester}. `
-            : `Susun daftar materi resmi ${mapel} ${kelas} (${fase}) Semester ${semester} sesuai standar ${kurikulum} di Indonesia secara ketat — jangan mencampur materi semester lain, kelas lain, atau kurikulum lain. `) +
+            ? `Langkah 1 (wajib): gunakan Google Search untuk mencari CP, ATP, Modul Ajar, dan lingkup materi resmi ${mapel} ${kelas} Semester ${semester} Kurikulum Merdeka di Indonesia. Langkah 2: gunakan referensi resmi hasil pencarian tersebut sebagai dasar materi & redaksi TP — jangan mencampur materi semester lain, kelas lain, atau kurikulum lama. Langkah 3: periksa ulang setiap item agar 100% sesuai ${kelas} (${fase}) Semester ${semester}. `
+            : `Susun daftar materi resmi ${mapel} ${kelas} (${fase}) Semester ${semester} sesuai standar CP/ATP resmi ${kurikulum} di Indonesia secara ketat — jangan mencampur materi semester lain, kelas lain, atau kurikulum lain. `) +
           (promptEdited
             ? "PENTING: Pengguna telah menulis/menyesuaikan prompt secara khusus; utamakan topik atau instruksi spesifik dari prompt pengguna. "
             : "") +
@@ -471,6 +688,7 @@ function buildCpAtpPromptParts(params: {
           `CP yang ditulis HARUS dicakup untuk semester yang diminta saja (contoh: "Pada akhir Semester ${semester} Kelas ${kelas}, peserta didik mampu..."), BUKAN CP akhir seluruh fase kecuali diminta seluruh fase. ` +
           "Sebagai acuan tambahan: untuk mapel Koding / Koding dan Kecerdasan Artifisial (KKA) Kelas X (Fase E), materinya tingkat pengenalan dasar: Berpikir Komputasional, Algoritma/Flowchart/Pseudocode, Dasar Pemrograman, Literasi Data, serta Konsep Dasar & Etika Kecerdasan Artifisial. " +
           rdmTpFormatRules +
+          referenceAndDiversityRules +
           curriculumStyleRules;
 
   const lingkupRule =
@@ -490,11 +708,12 @@ function buildCpAtpPromptParts(params: {
         } item sesuai urutan daftar di atas. DILARANG menambah, menghapus, atau mengganti materi. Tugasmu HANYA menyusun CP dan deskripsi TP siap RDM serta KBC untuk setiap materi.`
       : "";
 
+  const refBlock = liveWebRef ? `\n\n${liveWebRef}` : "";
   const fullQuery = fixedTopicsRule
-    ? `${promptText}\n\n${fixedTopicsRule}`
-    : `${promptText}\n\n${lingkupRule}\n\n${countInstruction}`;
+    ? `${promptText}\n\n${fixedTopicsRule}${refBlock}`
+    : `${promptText}\n\n${lingkupRule}\n\n${countInstruction}${refBlock}`;
 
-  return { makeSystemPrompt, fullQuery, hasFixedTopics };
+  return { makeSystemPrompt, fullQuery };
 }
 
 interface QueryParams {
@@ -508,6 +727,7 @@ interface QueryParams {
   style: string;
   fixedTopics: string[];
   promptEdited?: boolean;
+  liveWebRef?: string;
 }
 
 async function runOpenAiCompatCpAtpQuery(
@@ -532,7 +752,7 @@ async function runOpenAiCompatCpAtpQuery(
       try {
         const payloadBody: Record<string, unknown> = {
           model,
-          temperature: 0.25,
+          temperature: 0.58,
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userContent },
@@ -684,73 +904,9 @@ async function runGroqCpAtpQuery(apiKey: string, params: QueryParams) {
 async function runGeminiCpAtpQuery(
   ai: GoogleGenAI,
   params: QueryParams,
+  hasFallbackProviders = false,
 ): Promise<{ data: GeneratedCpAtpPayload; modelUsed: string }> {
-  const { promptText, mapel, kelas, semester, kurikulum, count, isAutoMode, style, fixedTopics } = params;
-  const isKbc = kurikulum.toLowerCase().includes("cinta") || kurikulum.toLowerCase().includes("kbc");
-  const fase = inferPhaseFromClassName(kelas);
-  const hasFixedTopics = fixedTopics && fixedTopics.length > 0;
-  const isBebas = style === "bebas";
-  const sc = getSemesterScope(mapel, kelas, semester, kurikulum);
-
-  const rdmTpFormatRules =
-    "ATURAN WAJIB FORMAT TP RAPOR DIGITAL MADRASAH (RDM — HARUS DIPATUHI): " +
-    "1) Di rapor RDM, sistem otomatis menambahkan predikat di depan teks TP seperti 'Menunjukkan penguasaan yang baik dalam [TP]', 'Perlu bimbingan dalam [TP]', atau 'Peserta didik mampu [TP]'. " +
-    "2) Karena itu, field 'tp' DILARANG KERAS diawali kata 'Peserta didik mampu', 'Peserta didik dapat', 'Siswa mampu', 'Ananda mampu', 'Ananda menunjukkan', 'Menunjukkan penguasaan...', atau 'Perlu bimbingan...'. " +
-    "3) Field 'tp' WAJIB langsung dimulai dari Kata Kerja Operasional (KKO) berhuruf awal KECIL (lowercase), contoh BENAR: 'mengidentifikasi besaran dan satuan dalam pengukuran menggunakan alat ukur yang sesuai'. Contoh SALAH: 'Mengidentifikasi...' atau 'Peserta didik mampu mengidentifikasi...'. " +
-    "4) Field 'tp' DILARANG diakhiri tanda titik (.) atau tanda baca penutup di akhir kalimat, karena RDM akan menyambungnya otomatis di paragraf rapor. " +
-    "5) Panjang field 'tp' HARUS ringkas dan padat (antara 60 hingga 115 karakter, maksimal 120 karakter) agar tidak terpotong di kolom database RDM dan tetap nyaman dibaca saat dua TP digabungkan. " +
-    "6) Field 'lingkup' adalah judul sub-materi singkat (2–6 kata, unik per item, bukan kalimat panjang). ";
-
-  const kbcFormatRules = isKbc
-    ? "KHUSUS KURIKULUM MERDEKA BERBASIS CINTA (KBC Kemenag): " +
-      "Wajib mengisi field 'kbc' pada setiap item HANYA dengan format singkat 'Pilar Panca Cinta (Dimensi Profil Lulusan)', contoh: 'Cinta Ilmu (Penalaran Kritis)', 'Cinta Lingkungan (Kewargaan)', 'Cinta Diri dan Sesama Manusia (Kolaborasi)', 'Cinta Allah SWT dan Rasul-Nya (Keimanan dan Ketakwaan)', 'Cinta Tanah Air (Kewargaan)'. " +
-      "Pilih hanya pilar & dimensi yang paling sesuai dari acuan berikut (jangan mengarang istilah baru dan jangan menulis indikator panjang ke field 'kbc'): " +
-      ACUAN_KBC_REF +
-      " Integrasikan nilai karakter tersebut secara alami ke dalam konteks/cara belajar pada field 'tp' (misal 'secara teliti dan jujur', 'untuk pemanfaatan energi ramah lingkungan'), BUKAN menempelkan label paksa di akhir kalimat. Daftar 8 dimensi: " +
-      DELAPAN_DIMENSI_NAMES.join(", ") +
-      ". "
-    : "Jika bukan kurikulum KBC, isi field 'kbc' dengan string kosong ''. ";
-
-  const makeSystemPrompt = (withSearch: boolean) =>
-    isBebas
-      ? "Jawablah seperti asisten AI biasa: natural, mengalir, dan lengkap sesuai permintaan pengguna. Jangan memotong kalimat agar muat kolom RDM. Isi tetap harus akurat untuk mapel, kelas, dan semester yang diminta."
-      : hasFixedTopics
-        ? "Anda adalah pakar kurikulum madrasah dan Rapor Digital Madrasah (RDM) Kemenag RI. Daftar materi sudah diberikan langsung oleh guru (pengguna) sebagai sumber kebenaran utama — JANGAN mengganti, menambah, mengurangi, atau menukar urutan materinya. Tugas Anda adalah menyusun CP Semester dan merapikan setiap materi menjadi Lingkup Materi + TP RDM + KBC yang 100% sesuai aturan RDM berikut.\n" +
-          `CP yang ditulis harus merangkum daftar materi tersebut untuk ${kelas} (${fase}) Semester ${semester}.\n` +
-          rdmTpFormatRules +
-          kbcFormatRules
-        : "Anda adalah pakar kurikulum pendidikan Indonesia resmi Kemendikdasmen (BSKAP) dan Kementerian Agama (KMA Kurikulum Merdeka & Kurikulum Merdeka Berbasis Cinta / KBC) untuk Rapor Digital Madrasah (RDM). " +
-          (withSearch
-            ? `Langkah 1 (wajib): gunakan Google Search untuk mencari daftar materi / lingkup materi resmi ${mapel} ${kelas} Semester ${semester} Kurikulum Merdeka di Indonesia. Langkah 2: HANYA pakai materi dari daftar hasil pencarian itu — jangan menambahkan materi semester lain, kelas lain, atau kurikulum lama. Langkah 3: sebelum menjawab, periksa ulang setiap item agar benar-benar sesuai ${kelas} (${fase}) Semester ${semester}. `
-            : `Susun daftar materi resmi ${mapel} ${kelas} (${fase}) Semester ${semester} sesuai standar Kurikulum Merdeka di Indonesia secara ketat — jangan mencampur materi semester lain, kelas lain, atau kurikulum lama. `) +
-          (sc
-            ? `ATURAN SEMESTER — WAJIB DIPATUHI, LEBIH PENTING DARI APAPUN: ${sc.note} DILARANG KERAS memakai materi semester lain. Daftar materi yang BOLEH dipakai: ${sc.allowed.join(", ")}. Daftar materi yang DILARANG dipakai: ${sc.forbidden.join(", ")}. Jika ragu, pilih materi dari daftar BOLEH saja. `
-            : "") +
-          `CP yang ditulis HARUS dicakup untuk semester yang diminta saja (contoh: "Pada akhir Semester ${semester} Kelas ${kelas}, peserta didik mampu..."), BUKAN CP akhir seluruh fase kecuali diminta seluruh fase. ` +
-          "Sebagai acuan tambahan: untuk mapel Koding / Koding dan Kecerdasan Artifisial (KKA) Kelas X (Fase E), materinya tingkat pengenalan dasar: Berpikir Komputasional, Algoritma/Flowchart/Pseudocode, Dasar Pemrograman, Literasi Data, serta Konsep Dasar & Etika Kecerdasan Artifisial. " +
-          rdmTpFormatRules +
-          kbcFormatRules;
-
-  const lingkupRule =
-    LINGKUP_UNIK_RULE +
-    " Contoh yang BENAR untuk Sejarah XI Ganjil: 'Kolonialisme: Kedatangan Bangsa Barat' vs 'Perlawanan Bangsa Indonesia terhadap Kolonialisme'.";
-
-  const countInstruction = isAutoMode
-    ? `Tentukan secara otomatis jumlah butir Lingkup Materi dan Tujuan Pembelajaran (TP) yang paling proporsional dan esensial (antara 3 hingga 6 butir TP utama) sesuai struktur standar ${kurikulum} untuk ${kelas} (${fase}) Semester ${semester}.`
-    : `Buatkan tepat ${count} butir Lingkup Materi dan Tujuan Pembelajaran (TP) utama yang paling esensial dan berurutan untuk ${kelas} (${fase}) Semester ${semester}.`;
-
-  const fixedTopicsRule =
-    fixedTopics && fixedTopics.length
-      ? `DAFTAR MATERI DARI PENGGUNA (SUMBER KEBENARAN UTAMA):\n${fixedTopics
-          .map((x, i) => `${i + 1}. ${x}`)
-          .join("\n")}\n\nATURAN MUTLAK: Buatkan TEPAT ${
-          fixedTopics.length
-        } item sesuai urutan daftar di atas. DILARANG menambah, menghapus, atau mengganti materi. Tugasmu HANYA menyusun CP dan deskripsi TP siap RDM serta KBC untuk setiap materi.`
-      : "";
-
-  const fullQuery = fixedTopicsRule
-    ? `${promptText}\n\n${fixedTopicsRule}`
-    : `${promptText}\n\n${lingkupRule}\n\n${countInstruction}`;
+  const { makeSystemPrompt, fullQuery } = buildCpAtpPromptParts(params);
 
   const responseSchema = {
     type: Type.OBJECT,
@@ -772,18 +928,13 @@ async function runGeminiCpAtpQuery(
     required: ["cp", "items"],
   };
 
-  const attempts: Array<{ model: string; useSearch: boolean; useSchema: boolean }> = hasFixedTopics
-    ? [
-        { model: "gemini-4-hydrogen", useSearch: false, useSchema: true },
-        { model: "gemini-3.1-flash-lite", useSearch: false, useSchema: true },
-      ]
-    : [
-        { model: "gemini-4-hydrogen", useSearch: true, useSchema: false },
-        { model: "gemini-4-hydrogen", useSearch: false, useSchema: true },
-        { model: "gemini-3.1-flash-lite", useSearch: false, useSchema: true },
-      ];
+  const attempts: Array<{ model: string; useSearch: boolean; useSchema: boolean }> = [
+    { model: "gemini-4-hydrogen", useSearch: true, useSchema: false },
+    { model: "gemini-4-hydrogen", useSearch: false, useSchema: true },
+    { model: "gemini-3.1-flash-lite", useSearch: true, useSchema: false },
+    { model: "gemini-3.1-flash-lite", useSearch: false, useSchema: true },
+  ];
 
-  let lastError: unknown = null;
   const attemptErrors: string[] = [];
   const overloadedModels = new Set<string>();
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -792,7 +943,7 @@ async function runGeminiCpAtpQuery(
     if (overloadedModels.has(model)) {
       continue;
     }
-    const maxRetries = useSearch ? 1 : 2;
+    const maxRetries = useSearch || hasFallbackProviders ? 1 : 2;
     for (let retry = 0; retry < maxRetries; retry++) {
       const startedAt = Date.now();
       try {
@@ -800,7 +951,15 @@ async function runGeminiCpAtpQuery(
           ? fullQuery
           : `${fullQuery}\n\nBALAS HANYA JSON VALID, tanpa markdown atau penjelasan lain, dengan format: {"cp": "...", "items": [{"lingkup": "...", "kbc": "...", "tp": "..."}]}`;
 
-        const attemptTimeoutMs = useSearch ? 10000 : model === "gemini-3.1-flash-lite" ? 20000 : 14000;
+        const attemptTimeoutMs = useSearch
+          ? hasFallbackProviders
+            ? 6500
+            : 9500
+          : model === "gemini-3.1-flash-lite"
+            ? hasFallbackProviders
+              ? 8500
+              : 13000
+            : 8500;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
         let response;
@@ -810,6 +969,7 @@ async function runGeminiCpAtpQuery(
             contents: promptContent,
             config: {
               abortSignal: controller.signal,
+              ...(model === "gemini-3.1-flash-lite" ? { temperature: 0.58 } : {}),
               systemInstruction: makeSystemPrompt(useSearch),
               ...(model === "gemini-4-hydrogen"
                 ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
@@ -830,25 +990,27 @@ async function runGeminiCpAtpQuery(
         const rawText = response.text || "";
         const parsed = parseLooseJson(rawText);
         if (parsed && parsed.cp && Array.isArray(parsed.items) && parsed.items.length > 0) {
-          return { data: parsed, modelUsed: model };
+          return { data: parsed, modelUsed: model + (useSearch ? " (Search)" : "") };
         }
-        lastError = new Error(`${model}: Format respons AI tidak valid.`);
         attemptErrors.push(`${model}: invalid JSON`);
         break;
       } catch (err) {
-        lastError = err;
         const elapsed = Date.now() - startedAt;
         const errMsg = err instanceof Error ? err.message : String(err);
         attemptErrors.push(`${model}(${elapsed}ms): ${errMsg.slice(0, 120)}`);
         const isTransient503 = /503|UNAVAILABLE|high demand|overloaded/i.test(errMsg);
-        if (isTransient503 && retry + 1 < maxRetries) {
-          await sleep(800);
+        const isQuotaOrAuth = /429|RESOURCE_EXHAUSTED|quota|PERMISSION_DENIED|API_KEY_INVALID/i.test(errMsg);
+        if (isQuotaOrAuth) {
+          if (!useSearch) {
+            overloadedModels.add(model);
+          }
+          break;
+        }
+        if (isTransient503 && retry + 1 < maxRetries && elapsed < 2500) {
+          await sleep(400);
           continue;
         }
-        if ((isTransient503 || /abort/i.test(errMsg)) && !useSearch) {
-          overloadedModels.add(model);
-        }
-        if (isTransient503 && useSearch) {
+        if (isTransient503 || (/abort/i.test(errMsg) && !useSearch)) {
           overloadedModels.add(model);
         }
         break;
@@ -856,10 +1018,7 @@ async function runGeminiCpAtpQuery(
     }
   }
 
-  if (attemptErrors.length > 0) {
-    throw new Error(attemptErrors.join("; "));
-  }
-  throw lastError instanceof Error ? lastError : new Error("Gagal memanggil Gemini API.");
+  throw new Error(attemptErrors.length > 0 ? attemptErrors.join("; ") : "Gagal memanggil Gemini API.");
 }
 
 export async function getAiStatusPayload() {
@@ -876,12 +1035,12 @@ export async function getAiStatusPayload() {
   return {
     configured: available,
     available,
-    activeProvider: groqAvailable
-      ? "groq"
-      : openAiAvailable
-        ? "openai"
-        : geminiAvailable
-          ? "gemini"
+    activeProvider: geminiAvailable
+      ? "gemini"
+      : groqAvailable
+        ? "groq"
+        : openAiAvailable
+          ? "openai"
           : ollamaAvailable
             ? "ollama"
             : null,
@@ -915,6 +1074,7 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
     };
   }
 
+  const requestStartedAt = Date.now();
   try {
     const body = rawBody || {};
     const requestedProvider = String(body.provider || "auto").toLowerCase();
@@ -932,6 +1092,14 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
       ? body.fixedTopics.map((s: unknown) => String(s || "").trim()).filter(Boolean)
       : [];
 
+    const initialScope = !fixedTopics.length && !promptEdited ? getSemesterScope(mapel, kelas, semester, kurikulum) : null;
+    const liveWebRef = await fetchIndonesianReferenceContext(
+      mapel,
+      initialScope?.allowed || [],
+      fixedTopics,
+      promptText,
+    );
+
     const queryParams: QueryParams = {
       promptText,
       mapel,
@@ -943,6 +1111,7 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
       style,
       fixedTopics,
       promptEdited,
+      liveWebRef,
     };
 
     if (requestedProvider === "groq" && groqKeys.length === 0) {
@@ -986,9 +1155,9 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
             : requestedProvider === "ollama"
               ? ["ollama"]
               : [
+                  ...(geminiKeys.length > 0 ? (["gemini"] as const) : []),
                   ...(groqKeys.length > 0 ? (["groq"] as const) : []),
                   ...(openAiKeys.length > 0 ? (["openai"] as const) : []),
-                  ...(geminiKeys.length > 0 ? (["gemini"] as const) : []),
                   ...(ollamaAvailable ? (["ollama"] as const) : []),
                 ];
 
@@ -1057,7 +1226,7 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
                 },
               },
             });
-            const firstPass = await runGeminiCpAtpQuery(ai, queryParams);
+            const firstPass = await runGeminiCpAtpQuery(ai, queryParams, providerOrder.length > 1);
             finalData = firstPass.data;
             modelUsed = firstPass.modelUsed;
             usedProvider = "gemini";
@@ -1077,11 +1246,19 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
     }
 
     if (finalData?.items?.length) {
-      const scope = !fixedTopics.length && !promptEdited ? getSemesterScope(mapel, kelas, semester, kurikulum) : null;
+      const scope = initialScope;
       const semViolations = findSemesterViolation(finalData.items, scope);
       const dupViolations = !fixedTopics.length ? findDuplicateLingkup(finalData.items) : [];
       const kbcMissing = isKbc ? findMissingKbcInTp(finalData.items, true) : [];
-      const violations = [...semViolations, ...dupViolations, ...kbcMissing];
+      const monotonyIssues = findMonotonousTpPatterns(finalData.items);
+      const elapsedSoFar = Date.now() - requestStartedAt;
+      const hasHardViolations = semViolations.length > 0 || dupViolations.length > 0;
+      const violations =
+        elapsedSoFar < 11000
+          ? [...semViolations, ...dupViolations, ...kbcMissing, ...monotonyIssues]
+          : elapsedSoFar < 16000 && hasHardViolations
+            ? [...semViolations, ...dupViolations, ...kbcMissing]
+            : [];
       if (violations.length) {
         try {
           const fixParams: QueryParams = {
@@ -1092,7 +1269,11 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
                 scope ? scope.note : ""
               } ${
                 kbcMissing.length
-                  ? "Setiap deskripsi 'tp' WAJIB menyertakan nilai KBC / Panca Cinta secara eksplisit di dalam kalimat 'tp' (misal syukur atas ciptaan Allah, hikmah ilmu, kasih sayang menjaga kelestarian alam, empati & toleransi sesama, atau cinta tanah air), bukan kalimat umum!"
+                  ? "Setiap deskripsi 'tp' WAJIB mengikuti rumus: Kata Kerja Operasional (KKO huruf awal kecil) + Materi Pokok + Nilai Panca Cinta / Dimensi Profil Lulusan (DPL) yang relevan (misal cinta Allah & ketakwaan, cinta ilmu & penalaran kritis, cinta lingkungan & kemandirian, cinta sesama & kolaborasi, atau cinta tanah air & kewargaan)!"
+                  : ""
+              } ${
+                monotonyIssues.length
+                  ? "Pastikan variasi KKO (C2–C6), konteks materi spesifik, dan struktur kalimat beragam antar-butir TP agar tidak monoton!"
                   : ""
               } Perbaiki agar 100% sesuai.`,
           };
@@ -1114,6 +1295,7 @@ export async function generateTpPayload(rawBody: Record<string, unknown>) {
             ...findSemesterViolation(fixed.data.items, scope),
             ...(!fixedTopics.length ? findDuplicateLingkup(fixed.data.items) : []),
             ...(isKbc ? findMissingKbcInTp(fixed.data.items, true) : []),
+            ...findMonotonousTpPatterns(fixed.data.items),
           ];
           if (stillBad.length < violations.length) {
             finalData = fixed.data;

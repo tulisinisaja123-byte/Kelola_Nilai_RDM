@@ -1,5 +1,5 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AiTpGeneratorModal } from "./components/AiTpGeneratorModal";
 import { AppHeader, type CloudSyncState } from "./components/AppHeader";
 import { GasCloudModal } from "./components/GasCloudModal";

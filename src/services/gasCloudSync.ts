@@ -214,14 +214,14 @@ function getGasAiStatus_() {
   return {
     ok: true,
     available: available,
-    activeProvider: groqAvail ? "groq" : openaiAvail ? "openai" : geminiAvail ? "gemini" : ollamaAvail ? "ollama" : null,
+    activeProvider: geminiAvail ? "gemini" : groqAvail ? "groq" : openaiAvail ? "openai" : ollamaAvail ? "ollama" : null,
     providers: {
       groq: groqAvail,
       openai: openaiAvail,
       gemini: geminiAvail,
       ollama: ollamaAvail
     },
-    scriptVersion: "2.1-ai"
+    scriptVersion: "2.2-ai"
   };
 }
 
@@ -292,6 +292,63 @@ function sanitizePayload_(payload, style, isKbc) {
   };
 }
 
+function fetchLiveRefsGas_(mapel, fixedTopics, promptText) {
+  var queries = [];
+  var seenQ = {};
+  function addQ(q) {
+    var t = String(q || "").trim();
+    var k = t.toLowerCase();
+    if (t && !seenQ[k]) {
+      seenQ[k] = true;
+      queries.push(t);
+    }
+  }
+  for (var i = 0; i < fixedTopics.length && i < 3; i++) {
+    addQ(fixedTopics[i]);
+  }
+  if (queries.length === 0 && promptText) {
+    var words = String(promptText).replace(/[^a-zA-Z0-9\\s-]/g, " ").split(/\\s+/);
+    var stop = { buat: 1, buatkan: 1, susun: 1, materi: 1, semester: 1, ganjil: 1, genap: 1, kelas: 1, kurikulum: 1, merdeka: 1, berbasis: 1, cinta: 1, mapel: 1, pelajaran: 1, peserta: 1, didik: 1, siswa: 1, tujuan: 1, pembelajaran: 1, capaian: 1, format: 1, untuk: 1, dalam: 1, dengan: 1 };
+    for (var wIdx = 0; wIdx < words.length && queries.length < 3; wIdx++) {
+      var w = words[wIdx].trim();
+      if (w.length >= 5 && !stop[w.toLowerCase()]) addQ(w);
+    }
+  }
+  addQ(mapel);
+
+  var snippets = [];
+  var bases = ["https://id.wikipedia.org/w/api.php", "https://id.wikibooks.org/w/api.php"];
+  for (var j = 0; j < queries.length && j < 4; j++) {
+    for (var b = 0; b < (j < 2 ? 2 : 1); b++) {
+      try {
+        var url = bases[b] + "?action=query&prop=extracts&exintro=1&explaintext=1&exchars=260&generator=search&gsrsearch=" +
+          encodeURIComponent(queries[j]) + "&gsrlimit=" + (b === 0 ? 3 : 1) + "&format=json";
+        var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+        if (resp.getResponseCode() >= 200 && resp.getResponseCode() < 300) {
+          var json = JSON.parse(resp.getContentText());
+          var pages = json && json.query && json.query.pages ? json.query.pages : null;
+          if (pages) {
+            for (var pid in pages) {
+              var p = pages[pid];
+              var title = String((p && p.title) || "").trim();
+              var ext = String((p && p.extract) || "").replace(/\\s+/g, " ").trim();
+              if (
+                title &&
+                ext.length > 40 &&
+                !/^(SMA|SMK|SMP|SD|MTs|MA|MAN|Universitas|Daftar sekolah|Kabupaten|Kecamatan)\\b/i.test(title) &&
+                !/film dokumenter|album studio|sinetron|acara televisi|permainan video/i.test(ext)
+              ) {
+                snippets.push("- " + title + ": " + ext);
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+  }
+  return snippets.length ? ("REFERENSI KONSEP & BUKU AJAR INDONESIA (olah istilahnya secara natural ke TP rapor):\\n" + snippets.slice(0, 6).join("\\n")) : "";
+}
+
 function buildPrompts_(body) {
   var mapel = String(body.mapel || "Fisika").trim();
   var kelas = String(body.kelas || "X-1").trim();
@@ -306,33 +363,37 @@ function buildPrompts_(body) {
   var promptText = String(body.promptText || "").trim();
   var fixedTopics = Array.isArray(body.fixedTopics) ? body.fixedTopics : [];
   var hasFixed = fixedTopics.length > 0;
+  var liveRefs = fetchLiveRefsGas_(mapel, fixedTopics, promptText);
 
   var rdmRules =
     "ATURAN WAJIB FORMAT TP RAPOR DIGITAL MADRASAH (RDM): " +
-    "1) Field 'tp' DILARANG diawali 'Peserta didik mampu', 'Siswa mampu', 'Ananda...', 'Menunjukkan penguasaan...', atau 'Perlu bimbingan...'. " +
-    "2) Field 'tp' WAJIB langsung dimulai dari Kata Kerja Operasional (KKO) huruf awal KECIL (lowercase). " +
-    "3) Field 'tp' DILARANG diakhiri tanda titik (.) atau tanda baca penutup. " +
-    "4) Panjang field 'tp' ringkas (60-115 karakter, maksimal 120 karakter). " +
-    "5) Field 'lingkup' adalah judul sub-materi singkat (2-6 kata, unik per item). ";
+    "1) Di rapor RDM, kalimat otomatis disambung menjadi DUA kemungkinan: 'Menunjukkan penguasaan yang baik dalam [TP].' dan 'Perlu bimbingan dalam [TP].'. Pastikan redaksi 'tp' lugas, baku, dan luwes untuk keduanya! " +
+    "2) Field 'tp' DILARANG diawali subjek/predikat ('Peserta didik mampu', 'Ananda...'), WAJIB langsung dimulai KKO huruf awal KECIL (lowercase), tanpa titik akhir, panjang IDEAL 65-108 karakter (HARUS <= 115 karakter, jangan melebihi 120 karakter!). " +
+    "3) Field 'lingkup' adalah judul sub-materi spesifik (2-6 kata, unik per item). " +
+    "4) ANTI-MONOTON & KEDALAMAN REFERENSI (WAJIB): susun 'cp' (2-3 kalimat padat bahasa Indonesia mengalir tanpa kapitalisasi nama dimensi di tengah kalimat, merujuk elemen CP resmi BSKAP Kemendikdasmen & KMA Kemenag sesuai fase/semester) dan setiap 'tp' WAJIB memakai KKO awal BERBEDA (C2-C6: menjelaskan, mengklasifikasikan, membandingkan, menganalisis, membuktikan, merancang, memecahkan masalah, mengevaluasi, menyajikan) disertai konteks nyata/metode/fenomena khas tiap materi. ";
 
   var kurRules = isKbc
-    ? "ATURAN WAJIB KBC: Isi field 'kbc' dengan format 'Pilar Panca Cinta (Dimensi Profil Lulusan)' contoh 'Cinta Ilmu (Penalaran Kritis)', 'Cinta Lingkungan (Kewargaan)', 'Cinta Diri dan Sesama Manusia (Kolaborasi)', 'Cinta Allah SWT dan Rasul-Nya (Keimanan dan Ketakwaan)', 'Cinta Tanah Air (Kewargaan)'. Di dalam kalimat 'tp', WAJIB tertulis eksplisit nilai Panca Cinta (syukur ciptaan Allah, hikmah ilmu, kasih sayang kelestarian alam, empati sesama, atau kemaslahatan tanah air)."
+    ? "ATURAN WAJIB KBC (KMA 1503/2025 & Permendikdasmen 10/2025): " +
+      "Acuan 5 Panca Cinta: Cinta Allah SWT dan Rasul-Nya; Cinta Ilmu; Cinta Lingkungan; Cinta Diri dan Sesama Manusia; Cinta Tanah Air. " +
+      "Acuan 8 DPL: Keimanan dan Ketakwaan; Kewargaan; Penalaran Kritis; Kreativitas; Kolaborasi; Kemandirian; Kesehatan; Komunikasi. " +
+      "Isi field 'kbc' dengan format persis 'Nama Resmi Pilar Panca Cinta (Dimensi Profil Lulusan)' dan VARIASIKAN antar-item sesuai relevansi materi. " +
+      "Untuk field 'tp', WAJIB memakai rumus KKO (awal kecil) + Materi Pokok & Konteks Spesifik + Nilai Panca Cinta / DPL yang relevan (maks. 115 karakter), dengan GAYA BAHASA ALAMI untuk rapor (JANGAN menempelkan slogan kaku seperti '...untuk menumbuhkan cinta ilmu' di semua kalimat; rajut menjadi sikap alami seperti 'secara cermat dan bernalar kritis', 'dengan kepedulian terhadap kelestarian lingkungan', 'secara teliti dan bertanggung jawab', atau 'melalui kerja sama tim yang kreatif dan komunikatif')."
     : isDeepLearning
-      ? "KHUSUS DEEP LEARNING: Setiap 'tp' wajib menonjolkan penyelidikan bermakna, refleksi kritis, dan pemecahan masalah nyata. Field 'kbc' isi string kosong ''."
+      ? "KHUSUS DEEP LEARNING: Setiap 'tp' wajib bervariasi KKO-nya dan menonjolkan penyelidikan bermakna, refleksi kritis, serta pemecahan masalah nyata secara natural. Field 'kbc' isi string kosong ''."
       : isK13
-        ? "KHUSUS KURIKULUM 2013: Setiap 'tp' wajib menekankan pengetahuan konseptual (KI-3) dan keterampilan praktik (KI-4). Field 'kbc' isi string kosong ''."
-        : "KURIKULUM MERDEKA REGULER: Tulis 'tp' secara lugas dan akademis. Field 'kbc' isi string kosong ''.";
+        ? "KHUSUS KURIKULUM 2013: Setiap 'tp' wajib bervariasi KKO-nya serta menekankan penguasaan konsep (KI-3) dan keterampilan praktik/penyajian (KI-4). Field 'kbc' isi string kosong ''."
+        : "KURIKULUM MERDEKA REGULER: Tulis 'cp' merujuk CP BSKAP dan 'tp' secara lugas, kaya konteks ilmiah/praktik, dengan KKO yang bervariasi. Field 'kbc' isi string kosong ''.";
 
   var systemPrompt = style === "bebas"
-    ? "Jawablah natural, mengalir, dan lengkap sesuai " + kurikulum + " untuk " + mapel + " " + kelas + " Semester " + semester + ". " + kurRules
-    : "Anda pakar kurikulum Indonesia & Rapor Digital Madrasah (RDM). Susun CP Semester dan Lingkup Materi + TP siap RDM untuk " +
+    ? "Jawablah natural, kaya referensi CP/ATP resmi, bervariasi, dan lengkap sesuai " + kurikulum + " untuk " + mapel + " " + kelas + " Semester " + semester + ". " + kurRules
+    : "Anda pakar kurikulum Indonesia (BSKAP Kemendikdasmen & KMA Kemenag) serta Rapor Digital Madrasah (RDM). Jika fitur penelusuran/search tersedia, cari referensi CP/ATP resmi di Indonesia terlebih dahulu. Susun CP Semester yang berbobot referensi resmi dan Lingkup Materi + TP siap RDM yang kaya variasi serta luwes dibaca untuk " +
       mapel + " kelas " + kelas + " Semester " + semester + " (" + kurikulum + "). " + rdmRules + kurRules;
 
   var extraRule = hasFixed
     ? "DAFTAR MATERI DARI PENGGUNA (WAJIB IKUTI PERSIS " + fixedTopics.length + " ITEM):\\n" + fixedTopics.map(function (t, i) { return (i + 1) + ". " + t; }).join("\\n")
     : (isAutoMode ? "Tentukan otomatis 3-6 butir TP utama yang esensial untuk semester ini." : "Buatkan tepat " + count + " butir TP utama untuk semester ini.");
 
-  var userPrompt = promptText + "\\n\\n" + extraRule + '\\n\\nBALAS HANYA JSON VALID (tanpa markdown) dengan struktur persis: {"cp": "string", "items": [{"lingkup": "string", "kbc": "string", "tp": "string"}]}';
+  var userPrompt = promptText + "\\n\\n" + extraRule + (liveRefs ? ("\\n\\n" + liveRefs) : "") + '\\n\\nBALAS HANYA JSON VALID (tanpa markdown) dengan struktur persis: {"cp": "string", "items": [{"lingkup": "string", "kbc": "string", "tp": "string"}]}';
 
   return { systemPrompt: systemPrompt, userPrompt: userPrompt, style: style, isKbc: isKbc };
 }
@@ -396,7 +457,7 @@ function callOpenAiCompat_(endpointUrl, apiKey, providerLabel, models, systemPro
       var useJson = modes[mIdx];
       var payloadObj = {
         model: model,
-        temperature: 0.25,
+        temperature: 0.58,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
@@ -436,20 +497,34 @@ function callOpenAiCompat_(endpointUrl, apiKey, providerLabel, models, systemPro
 }
 
 function callGeminiGas_(apiKey, systemPrompt, userPrompt) {
-  var models = ["gemini-4-hydrogen", "gemini-3.1-flash-lite", "gemini-2.5-flash"];
+  var attempts = [
+    { model: "gemini-4-hydrogen", useSearch: true },
+    { model: "gemini-4-hydrogen", useSearch: false },
+    { model: "gemini-3.1-flash-lite", useSearch: true },
+    { model: "gemini-3.1-flash-lite", useSearch: false }
+  ];
   var errs = [];
-  for (var i = 0; i < models.length; i++) {
-    var model = models[i];
-    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+  var skipModels = {};
+  for (var i = 0; i < attempts.length; i++) {
+    var att = attempts[i];
+    if (skipModels[att.model]) continue;
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(att.model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+    var genCfg = att.model === "gemini-3.1-flash-lite"
+      ? (att.useSearch ? { temperature: 0.58 } : { responseMimeType: "application/json", temperature: 0.58 })
+      : (att.useSearch ? {} : { responseMimeType: "application/json" });
+    var bodyObj = {
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: genCfg
+    };
+    if (att.useSearch) {
+      bodyObj.tools = [{ google_search: {} }];
+    }
     var resp = UrlFetchApp.fetch(url, {
       method: "post",
       contentType: "application/json",
       muteHttpExceptions: true,
-      payload: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: { responseMimeType: "application/json" }
-      })
+      payload: JSON.stringify(bodyObj)
     });
     var code = resp.getResponseCode();
     var text = resp.getContentText();
@@ -457,14 +532,22 @@ function callGeminiGas_(apiKey, systemPrompt, userPrompt) {
       var json = JSON.parse(text);
       var cand = json.candidates && json.candidates[0];
       var parts = cand && cand.content && cand.content.parts;
-      var raw = (parts && parts[0] && parts[0].text) || "";
+      var raw = "";
+      if (parts && parts.length) {
+        for (var pIdx = 0; pIdx < parts.length; pIdx++) {
+          if (parts[pIdx] && parts[pIdx].text) raw += parts[pIdx].text;
+        }
+      }
       var parsed = parseLooseJson_(raw);
       if (parsed && parsed.cp && Array.isArray(parsed.items) && parsed.items.length > 0) {
-        return { data: parsed, modelUsed: "Gemini " + model };
+        return { data: parsed, modelUsed: "Gemini " + att.model + (att.useSearch ? " (Search)" : "") };
       }
-      errs.push(model + ": JSON tidak valid");
+      errs.push(att.model + ": JSON tidak valid");
     } else {
-      errs.push(model + " (" + code + "): " + text.slice(0, 140));
+      errs.push(att.model + " (" + code + "): " + text.slice(0, 140));
+      if (code === 429 && !att.useSearch) {
+        skipModels[att.model] = true;
+      }
     }
   }
   throw new Error("Gemini: " + errs.join("; "));
@@ -485,7 +568,7 @@ function handleGenerateTpGas_(body) {
     : requested === "openai" ? ["openai"]
     : requested === "gemini" ? ["gemini"]
     : requested === "ollama" ? ["ollama"]
-    : ["groq", "openai", "gemini", "ollama"];
+    : ["gemini", "groq", "openai", "ollama"];
 
   var errs = [];
   for (var i = 0; i < order.length; i++) {

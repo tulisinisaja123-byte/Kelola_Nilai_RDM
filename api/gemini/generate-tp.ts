@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { generateTpPayload } from "../../server/aiCpAtpService";
+import { generateTpPayload } from "../../server/aiCpAtpService.js";
 
 interface VercelRequest extends IncomingMessage {
   body?: unknown;

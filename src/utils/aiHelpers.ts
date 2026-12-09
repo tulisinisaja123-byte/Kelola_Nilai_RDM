@@ -1,5 +1,3 @@
-import type { AiGeneratedTpItem } from "../types/rdm";
-
 export const DELAPAN_DIMENSI_NAMES = [
   "Keimanan dan Ketakwaan",
   "Kewargaan",
@@ -254,12 +252,12 @@ export function buildAiPromptPreview(
     ? ` Gunakan daftar materi berikut apa adanya: [${parsedTopics.join(" | ")}].`
     : ` Sesuaikan lingkup materi 100% akurat dengan standar CP resmi mata pelajaran ${mapel} untuk kelas ${kelas} (${fase}) Semester ${semester} di Indonesia.`;
   const curriculumInstruction = isKbc
-    ? " Setiap deskripsi TP WAJIB menyertakan nilai KBC / Panca Cinta (syukur kepada Allah/Tuhan, hikmah ilmu, kasih sayang pada alam, empati sesama, atau cinta tanah air) langsung di dalam kalimat TP agar ciri khas KBC terbaca jelas di rapor."
+    ? " Rumus setiap deskripsi TP WAJIB menggabungkan: KKO (huruf awal kecil) + Materi Pokok & konteks nyata + Nilai Panca Cinta (KMA 1503/2025) / Dimensi Profil Lulusan (Permendikdasmen 10/2025) yang paling relevan secara natural sehingga luwes disambung setelah 'Menunjukkan penguasaan yang baik dalam ...' maupun 'Perlu bimbingan dalam ...'; variasikan pilar Panca Cinta, DPL, dan pola kalimat antar-butir agar tidak monoton."
     : isDeepLearning
-      ? " Setiap deskripsi TP wajib menonjolkan pembelajaran mendalam (penyelidikan bermakna, refleksi, dan pemecahan masalah nyata)."
+      ? " Setiap deskripsi TP wajib menonjolkan pembelajaran mendalam (inkuiri bermakna, refleksi, dan pemecahan masalah nyata) dengan variasi KKO."
       : isK13
-        ? " Setiap deskripsi TP wajib menekankan penguasaan konsep pengetahuan (KI-3) dan keterampilan praktik (KI-4)."
+        ? " Setiap deskripsi TP wajib menekankan penguasaan konsep pengetahuan (KI-3) dan keterampilan praktik (KI-4) dengan variasi KKO."
         : "";
-  return `Buatkan CP Semester dan TP siap RDM untuk mapel ${mapel}, kelas ${kelas} (${fase}), semester ${semester}, ${kurikulum}.${topicInstruction} Format TP wajib langsung mulai dari KKO huruf awal kecil (tanpa "Peserta didik mampu" / "Ananda..."), tanpa tanda titik di akhir, dan ringkas maksimal 120 karakter agar rapi saat diolah RDM.${curriculumInstruction}`;
+  return `Buatkan CP Semester (merujuk CP/ATP resmi BSKAP & KMA sesuai fase) dan TP siap RDM yang kaya konteks keilmuan, luwes untuk kalimat rapor, serta tidak monoton untuk mapel ${mapel}, kelas ${kelas} (${fase}), semester ${semester}, ${kurikulum}.${topicInstruction} Format TP wajib langsung mulai dari KKO huruf awal kecil yang bervariasi antar-butir (tanpa mengulang kata kerja pembuka yang sama), tanpa tanda titik di akhir, dan ringkas maksimal 120 karakter.${curriculumInstruction}`;
 }
 
