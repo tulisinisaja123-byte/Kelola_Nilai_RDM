@@ -40,6 +40,7 @@ export interface SubjectData {
   name: string;
   teacherName: string;
   teacherNip?: string;
+  teacherNipLabel?: string;
   classes?: ClassRef[];
   classSettings: Record<string, ClassSetting>;
   scoresByClass: Record<string, Record<string, StudentScoreRecord>>;
@@ -61,6 +62,7 @@ export interface RdmAppState {
   titimangsa: string;
   principalName: string;
   principalNip: string;
+  principalNipLabel?: string;
   activeSubjectId: string;
   activeClassId: string;
   colWidths: Record<string, number>;

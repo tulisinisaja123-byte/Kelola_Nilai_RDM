@@ -1165,7 +1165,10 @@ export default function App() {
     });
   };
 
-  const handleUpdateSubjectMetaField = (field: "teacherName" | "teacherNip", value: string) => {
+  const handleUpdateSubjectMetaField = (
+    field: "teacherName" | "teacherNip" | "teacherNipLabel",
+    value: string,
+  ) => {
     mutateAppState((draft) => {
       const subj = getActiveSubject(draft);
       subj[field] = value;

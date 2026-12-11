@@ -16,7 +16,7 @@ interface SubjectClassNavProps {
   onAddClass: () => void;
   onDeleteClass: (id: string) => void;
   onUpdateMetaField: (field: keyof RdmAppState, value: string) => void;
-  onUpdateSubjectMetaField: (field: "teacherName" | "teacherNip", value: string) => void;
+  onUpdateSubjectMetaField: (field: "teacherName" | "teacherNip" | "teacherNipLabel", value: string) => void;
   onUpdateClassSetting: (
     field: "kktp" | "bobotSumatif" | "bobotSas" | "katrolMode" | "katrolMin" | "katrolMax" | "noDropSmtLalu",
     value: string | number | boolean,
@@ -431,10 +431,20 @@ export const SubjectClassNav: React.FC<SubjectClassNavProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">NIP / NBM Kepala</label>
+              <div className="flex items-center gap-1.5 mb-1">
+                <input
+                  type="text"
+                  placeholder="NIP / NBM"
+                  value={state.principalNipLabel ?? "NIP / NBM"}
+                  onChange={(e) => onUpdateMetaField("principalNipLabel", e.target.value)}
+                  className="w-24 text-[11px] font-bold text-slate-800 bg-white focus:border-emerald-700 rounded px-1.5 py-0.5 outline-none border border-slate-300"
+                  title="Ketik label identitas (mis. NIP, NBM, NIY, NUPTK)"
+                />
+                <span className="text-[11px] font-semibold text-slate-700">Kepala</span>
+              </div>
               <input
                 type="text"
-                placeholder="NIP / NBM"
+                placeholder="Nomor Identitas"
                 value={state.principalNip || ""}
                 onChange={(e) => onUpdateMetaField("principalNip", e.target.value)}
                 className={`${inputCls} font-num`}
@@ -450,10 +460,20 @@ export const SubjectClassNav: React.FC<SubjectClassNavProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">NIP / NBM Guru</label>
+              <div className="flex items-center gap-1.5 mb-1">
+                <input
+                  type="text"
+                  placeholder="NIP / NBM"
+                  value={activeSubject.teacherNipLabel ?? "NIP / NBM"}
+                  onChange={(e) => onUpdateSubjectMetaField("teacherNipLabel", e.target.value)}
+                  className="w-24 text-[11px] font-bold text-slate-800 bg-white focus:border-emerald-700 rounded px-1.5 py-0.5 outline-none border border-slate-300"
+                  title="Ketik label identitas (mis. NIP, NBM, NIY, NUPTK)"
+                />
+                <span className="text-[11px] font-semibold text-slate-700">Guru</span>
+              </div>
               <input
                 type="text"
-                placeholder="NIP / NBM"
+                placeholder="Nomor Identitas"
                 value={activeSubject.teacherNip || ""}
                 onChange={(e) => onUpdateSubjectMetaField("teacherNip", e.target.value)}
                 className={`${inputCls} font-num`}

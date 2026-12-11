@@ -770,18 +770,23 @@ export function buildPrintableHtmlDocument(state: RdmAppState, isWordDoc = false
     state.principalName && state.principalName.trim()
       ? state.principalName.trim()
       : ".................................................";
+  const principalLabel =
+    state.principalNipLabel && state.principalNipLabel.trim() ? state.principalNipLabel.trim() : "NIP/NBM";
+  const teacherLabel =
+    subj.teacherNipLabel && subj.teacherNipLabel.trim() ? subj.teacherNipLabel.trim() : "NIP/NBM";
+
   const principalNipText =
     state.principalNip && state.principalNip.trim()
-      ? `NIP/NBM. ${state.principalNip.trim()}`
-      : "NIP/NBM. ....................................";
+      ? `${principalLabel}. ${state.principalNip.trim()}`
+      : `${principalLabel}. ....................................`;
   const teacherNameText =
     subj.teacherName && subj.teacherName.trim()
       ? subj.teacherName.trim()
       : ".................................................";
   const teacherNipText =
     subj.teacherNip && subj.teacherNip.trim()
-      ? `NIP/NBM. ${subj.teacherNip.trim()}`
-      : "NIP/NBM. ....................................";
+      ? `${teacherLabel}. ${subj.teacherNip.trim()}`
+      : `${teacherLabel}. ....................................`;
   const schoolUpper = (state.schoolName || "MAS MUHAMMADIYAH CIKARAMAS").toUpperCase();
   const isMadrasah = /MADRASAH|\bMA\b|\bMAS\b|\bMTS\b|\bMI\b/i.test(schoolUpper);
   const headRoleTitle = isMadrasah ? "Kepala Madrasah," : "Kepala Sekolah,";
