@@ -9,6 +9,7 @@ interface GradesTableProps {
   rows: ComputedStudentRow[];
   colWidths: Record<string, number>;
   zoom: number;
+  onSetZoom?: (val: number) => void;
   modalOpen: boolean;
   onAddSumatifColumn: () => void;
   onRemoveSumatifColumn: (colIdx: number) => void;
@@ -166,6 +167,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
   rows,
   colWidths,
   zoom,
+  onSetZoom,
   modalOpen,
   onAddSumatifColumn,
   onRemoveSumatifColumn,
@@ -190,6 +192,19 @@ export const GradesTable: React.FC<GradesTableProps> = ({
   const numFontCls = isUltraCompact ? "text-[10px]" : isCompact ? "text-[11px]" : "text-xs";
   const gearBtnCls = isUltraCompact ? "w-3.5 h-3.5 text-[8px]" : "w-4 h-4 text-[10px]";
 
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   const getW = useCallback(
     (key: string, defW: number) => {
       const custom = colWidths?.[key];
@@ -198,8 +213,10 @@ export const GradesTable: React.FC<GradesTableProps> = ({
     [colWidths],
   );
 
-  const wNo = getW("no", 38);
-  const wName = getW("name", isUltraCompact ? 165 : isCompact ? 190 : 215);
+  const wNo = getW("no", isMobile ? 30 : 38);
+  const defaultNameW = isMobile ? 132 : isUltraCompact ? 165 : isCompact ? 190 : 215;
+  const wName = isMobile && !colWidths?.["name"] ? defaultNameW : getW("name", defaultNameW);
+  const defaultSumW = isMobile ? 42 : isUltraCompact ? 38 : isCompact ? 42 : 48;
   const wR = getW("r", isCompact ? 46 : 56);
   const wSas = getW("sas", isCompact ? 54 : 66);
   const wNaAwal = getW("na_awal", isCompact ? 50 : 62);
@@ -208,6 +225,17 @@ export const GradesTable: React.FC<GradesTableProps> = ({
   const wSmtLalu = getW("smtLalu", isCompact ? 60 : 74);
   const wKet = getW("ket", isCompact ? 80 : 96);
   const wAksi = getW("aksi", 38);
+
+  const totalSumatifWidth = useMemo(() => {
+    let total = 0;
+    for (let i = 0; i < sumatifCount; i++) {
+      total += getW(`s_${i}`, defaultSumW);
+    }
+    return total;
+  }, [defaultSumW, getW, sumatifCount]);
+
+  const totalMinTableWidth =
+    wNo + wName + totalSumatifWidth + wR + wSas + wNaAwal + wNilai + wPred + wSmtLalu + wKet + wAksi;
 
   useEffect(() => {
     document.documentElement.style.setProperty("--col-no-width", `${wNo}px`);
@@ -288,6 +316,82 @@ export const GradesTable: React.FC<GradesTableProps> = ({
       window.removeEventListener("resize", handleResize);
     };
   }, [syncFloatingTableHeader]);
+
+  // Two-finger pinch-to-zoom on table container for mobile
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const pinchRef = useRef<{ active: boolean; startDist: number; startZoom: number }>({
+    active: false,
+    startDist: 0,
+    startZoom: 100,
+  });
+
+  useEffect(() => {
+    const scrollEl = mainScrollRef.current;
+    if (!scrollEl || !onSetZoom) return;
+
+    const getTouchDist = (touches: TouchList) => {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.hypot(dx, dy);
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        const dist = getTouchDist(e.touches);
+        if (dist > 10) {
+          pinchRef.current = {
+            active: true,
+            startDist: dist,
+            startZoom: zoomRef.current || 100,
+          };
+        }
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchRef.current.active && pinchRef.current.startDist > 10) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches);
+        const scale = dist / pinchRef.current.startDist;
+        const nextZoom = Math.round(Math.max(30, Math.min(160, pinchRef.current.startZoom * scale)));
+        onSetZoom(nextZoom);
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        pinchRef.current.active = false;
+      }
+    };
+
+    scrollEl.addEventListener("touchstart", handleTouchStart, { passive: true });
+    scrollEl.addEventListener("touchmove", handleTouchMove, { passive: false });
+    scrollEl.addEventListener("touchend", handleTouchEnd, { passive: true });
+    scrollEl.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+    return () => {
+      scrollEl.removeEventListener("touchstart", handleTouchStart);
+      scrollEl.removeEventListener("touchmove", handleTouchMove);
+      scrollEl.removeEventListener("touchend", handleTouchEnd);
+      scrollEl.removeEventListener("touchcancel", handleTouchEnd);
+    };
+  }, [onSetZoom]);
+
+  const handleToggleFitScreen = useCallback(() => {
+    if (!onSetZoom) return;
+    const scrollEl = mainScrollRef.current;
+    const screenAvailW = scrollEl
+      ? scrollEl.getBoundingClientRect().width
+      : Math.max(300, window.innerWidth - 24);
+    const fitZoom = Math.max(30, Math.min(100, Math.floor((screenAvailW / totalMinTableWidth) * 100)));
+    if (zoom > fitZoom + 3 && fitZoom < 100) {
+      onSetZoom(fitZoom);
+      onToast(`Tabel diperkecil ke ${fitZoom}% agar pas di layar (cubit 2 jari untuk ubah ukuran).`);
+    } else {
+      onSetZoom(100);
+      onToast("Ukuran tabel dikembalikan ke 100%.");
+    }
+  }, [onSetZoom, onToast, totalMinTableWidth, zoom]);
 
   // Column resizing
   const colResizeRef = useRef<{
@@ -832,12 +936,12 @@ export const GradesTable: React.FC<GradesTableProps> = ({
           const tpDesc = classSettings.tps?.[i] || `SUM ${i + 1}`;
           const kCfg = classSettings.colKatrol?.[`s_${i}`];
           const hasKatrol = kCfg && kCfg.mode !== "none";
-          const customW = colWidths?.[`s_${i}`];
+          const customW = getW(`s_${i}`, defaultSumW);
           return (
             <th
               key={i}
               data-col-width-key={`s_${i}`}
-              style={customW ? { width: `${customW}px` } : undefined}
+              style={{ width: `${customW}px` }}
               className="resizable-col group bg-slate-800 text-white font-bold py-1.5 px-0.5 border-r border-slate-700 text-center"
               title={tpDesc}
             >
@@ -922,9 +1026,13 @@ export const GradesTable: React.FC<GradesTableProps> = ({
         id="floatingHeaderDock"
         ref={floatingDockRef}
         className={`no-print ${floatingVisible ? "is-visible" : ""}`}
-        style={{ top: `${floatingTop}px`, zoom: zoom / 100 }}
+        style={{ top: `${floatingTop}px` }}
       >
-        <div id="floatingHeaderInner" className="max-w-[1600px] mx-auto px-3 md:px-4">
+        <div
+          id="floatingHeaderInner"
+          className="max-w-[1600px] mx-auto px-3 md:px-4"
+          style={{ zoom: zoom / 100 }}
+        >
           <div className="bg-white border-x border-b border-slate-300 shadow-md overflow-hidden">
             <div
               id="floatingHeaderViewport"
@@ -948,27 +1056,27 @@ export const GradesTable: React.FC<GradesTableProps> = ({
 
       <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-3 md:px-4 py-2 border-b border-slate-200 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 no-print">
-          <div className="flex items-center gap-1.5 text-xs min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-xs min-w-0 w-full lg:w-auto lg:flex-1">
             <span className="font-extrabold text-slate-800 uppercase whitespace-nowrap shrink-0">
               DAFTAR NILAI KELAS <span className="text-blue-700">{classId}</span>
             </span>
-            <span className="text-slate-400 shrink-0">•</span>
-            <span className="text-[11px] text-slate-500 truncate">
+            <span className="text-slate-400 shrink-0 hidden sm:inline">•</span>
+            <span className="text-[11px] text-slate-500 truncate hidden sm:inline">
               Klik <b>⚙</b> katrol kolom • Seret tepi header untuk ubah lebar • Blok &amp; <b>Ctrl+V</b> ala Excel • <b>Ctrl+Z</b> Undo
             </span>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={onAddSumatifColumn}
-              className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
             >
               + Kolom Sumatif
             </button>
             <button
               type="button"
               onClick={onFillSampleData}
-              className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
               title="Isi data nilai simulasi untuk pengujian"
             >
               Simulasi Nilai
@@ -976,25 +1084,35 @@ export const GradesTable: React.FC<GradesTableProps> = ({
             <button
               type="button"
               onClick={onOpenDistributionModal}
-              className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
             >
               Simulasi Distribusi
             </button>
             <button
               type="button"
               onClick={onAddNewStudentRow}
-              className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
             >
               + Tambah Siswa
             </button>
             <button
               type="button"
               onClick={onResetCurrentClassData}
-              className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
               title="Kosongkan seluruh nilai siswa pada kelas aktif"
             >
               Reset Kelas
             </button>
+            {onSetZoom && (
+              <button
+                type="button"
+                onClick={handleToggleFitScreen}
+                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+                title="Sesuaikan ukuran tabel agar pas di layar atau kembalikan ke 100% (juga bisa cubit 2 jari di HP)"
+              >
+                {zoom < 95 ? `🔍 100% (${zoom}%)` : "🔍 Pas Layar"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -1006,9 +1124,14 @@ export const GradesTable: React.FC<GradesTableProps> = ({
               floatingViewportRef.current.scrollLeft = mainScrollRef.current.scrollLeft;
             }
           }}
-          className="table-scroll overflow-x-auto"
+          className="table-scroll overflow-x-auto touch-pan-x touch-pan-y"
         >
-          <table id="mainGradesTable" ref={mainTableRef} className="w-full border-collapse text-xs table-fixed" style={{ width: "100%" }}>
+          <table
+            id="mainGradesTable"
+            ref={mainTableRef}
+            className="w-full border-collapse text-xs table-fixed"
+            style={{ width: "100%", minWidth: `${totalMinTableWidth}px` }}
+          >
             <thead id="mainGradesTableHead" ref={mainHeadRef}>
               {renderHeaderRows()}
             </thead>

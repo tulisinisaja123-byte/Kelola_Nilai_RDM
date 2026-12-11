@@ -83,7 +83,7 @@ export const StatusBarZoom: React.FC<StatusBarZoomProps> = ({
         <input
           id="excelZoomRange"
           type="range"
-          min={60}
+          min={30}
           max={160}
           step={5}
           value={zoom}

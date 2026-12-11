@@ -88,6 +88,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onRestoreFromPersonalDrive,
 }) => {
   const [openMenu, setOpenMenu] = useState<DropdownId>(null);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -98,8 +99,18 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         setOpenMenu(null);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpenMenu(null);
+        setMobileDrawerOpen(false);
+      }
+    };
     document.addEventListener("click", handleOutside);
-    return () => document.removeEventListener("click", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("click", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   const toggleMenu = (id: DropdownId, e: React.MouseEvent) => {
@@ -109,6 +120,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
   const handleTriggerInstall = async () => {
     setOpenMenu(null);
+    setMobileDrawerOpen(false);
     if (isIOS && !isInstallable) {
       setShowIOSGuide(true);
       return;
@@ -116,25 +128,72 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     await install();
   };
 
+  const runMobileAction = (fn: () => void) => {
+    setMobileDrawerOpen(false);
+    fn();
+  };
+
   return (
     <>
       <header id="mainAppHeader" ref={headerRef} className="bg-slate-900 text-white shadow-md sticky top-0 z-[45] no-print">
-      <div className="max-w-[1600px] mx-auto px-3 md:px-4 py-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 overflow-hidden shadow-xs ring-1 ring-white/30 bg-white/95 p-0.5">
+      <div className="max-w-[1600px] mx-auto px-2.5 sm:px-3 md:px-4 py-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0 flex-1 md:flex-initial">
+          <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center shrink-0 overflow-hidden shadow-xs ring-1 ring-white/30 bg-white/95 p-0.5">
             <img
               src={faviconUrl || "/assets/aistudio/Logo_Glasis_Biru-Toska_Mengilap__1__ea21c391.png"}
               alt="Logo ip.id"
               className="w-full h-full object-contain"
             />
           </div>
-          <div className="min-w-0">
-            <h1 className="text-sm font-extrabold tracking-tight leading-none truncate">DAFTAR NILAI SUMATIF &amp; RDM</h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xs sm:text-sm font-extrabold tracking-tight leading-none truncate">DAFTAR NILAI SUMATIF &amp; RDM</h1>
             <p className="text-[10px] text-emerald-400 font-medium mt-0.5 truncate">© ip.id • Guru MAS Muhammadiyah Cikaramas Kab. Sumedang</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
+        <div className="flex md:hidden items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            className="bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-white font-bold px-2 py-1.5 rounded-lg border border-slate-700 text-xs transition"
+            title="Undo"
+          >
+            ↶
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            className="bg-slate-800 hover:bg-slate-700 text-white font-bold px-2 py-1.5 rounded-lg border border-slate-700 text-xs transition"
+            title="Simpan"
+          >
+            💾
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="bg-sky-600 hover:bg-sky-500 text-white font-extrabold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs shadow-sm transition"
+            aria-label="Buka menu samping"
+          >
+            {(authUser || gasConnected) && (
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  cloudSyncState === "syncing"
+                    ? "bg-amber-300 animate-pulse"
+                    : cloudSyncState === "offline"
+                      ? "bg-amber-300"
+                      : cloudSyncState === "error"
+                        ? "bg-rose-300"
+                        : "bg-emerald-300"
+                }`}
+              />
+            )}
+            <span>☰</span>
+            <span>Menu</span>
+          </button>
+        </div>
+
+        <div className="hidden md:flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
           <div className="inline-flex rounded-lg overflow-hidden border border-slate-600 shadow-sm shrink-0">
             <button
               type="button"
@@ -176,7 +235,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <span>Data</span> <span className="text-[9px]">▼</span>
             </button>
             {openMenu === "data" && (
-              <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-52 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
+              <div className="header-dropdown-menu absolute left-0 md:left-auto md:right-0 top-full mt-1.5 w-52 max-w-[calc(100vw-24px)] bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
                 <button
                   type="button"
                   onClick={() => {
@@ -254,7 +313,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <span>📊</span> <span>Ekspor</span> <span className="text-[9px]">▼</span>
             </button>
             {openMenu === "export" && (
-              <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-60 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
+              <div className="header-dropdown-menu absolute left-0 md:left-auto md:right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-24px)] bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
                 <button
                   type="button"
                   onClick={() => {
@@ -299,7 +358,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               <span>📦</span> <span>Pasang App</span> <span className="text-[9px]">▼</span>
             </button>
             {openMenu === "appdist" && (
-              <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-60 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
+              <div className="header-dropdown-menu absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-24px)] bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-50 text-left">
                 <button
                   type="button"
                   onClick={() => {
@@ -354,6 +413,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             )}
           </div>
 
+          <div className="flex items-center gap-1 md:gap-1.5 ml-auto md:ml-0 shrink-0">
           {!authUser && !gasConnected && (
             <div className="relative inline-flex rounded-lg shadow-sm shrink-0">
               <button
@@ -365,7 +425,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 <span>☁️</span> <span>Masuk Cloud</span> <span className="text-[9px]">▼</span>
               </button>
               {openMenu === "cloud" && (
-                <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-64 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1.5 z-50 text-left">
+                <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-24px)] bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1.5 z-50 text-left">
                   <button
                     type="button"
                     onClick={() => {
@@ -425,7 +485,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 <span className="text-[9px]">▼</span>
               </button>
               {openMenu === "account" && (
-                <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-64 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-2 z-50 text-left">
+                <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-24px)] bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-2 z-50 text-left">
                   <div className="px-3 pb-2 border-b border-slate-700 space-y-0.5">
                     <div className="font-bold text-white truncate">Google Apps Script</div>
                     <div className="text-[10px] text-slate-400 truncate">
@@ -541,7 +601,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 <span className="text-[9px]">▼</span>
               </button>
               {openMenu === "account" && (
-                <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-64 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-2 z-50 text-left">
+                <div className="header-dropdown-menu absolute right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-24px)] bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-2 z-50 text-left">
                   <div className="px-3 pb-2 border-b border-slate-700 space-y-0.5">
                     <div className="font-bold text-white truncate">
                       {authUser.displayName || "Guru RDM"}
@@ -655,9 +715,324 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           >
             <span>🖨️</span> Cetak
           </button>
+          </div>
         </div>
       </div>
-    </header>
+      </header>
+
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-[55] md:hidden no-print">
+          <div
+            onClick={() => setMobileDrawerOpen(false)}
+            className="absolute inset-0 bg-slate-950/65 backdrop-blur-xs"
+          />
+          <aside className="absolute top-0 right-0 bottom-0 w-[84vw] max-w-[320px] bg-slate-900 text-white shadow-2xl border-l border-slate-700 flex flex-col">
+            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 overflow-hidden bg-white/95 p-0.5">
+                  <img
+                    src={faviconUrl || "/assets/aistudio/Logo_Glasis_Biru-Toska_Mengilap__1__ea21c391.png"}
+                    alt="Logo ip.id"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold truncate">Menu Nilai RDM</div>
+                  <div className="text-[10px] text-slate-400 truncate">Geser atau ketuk luar untuk sembunyikan</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg font-bold text-xs shrink-0 transition"
+                title="Sembunyikan menu"
+              >
+                ✕ Tutup
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-3.5 text-xs">
+              {/* Akun & Cloud */}
+              <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 space-y-1.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">
+                  Akun &amp; Cloud
+                </div>
+                {authReady && authUser ? (
+                  <>
+                    <div className="px-2 py-1.5 bg-slate-900/70 rounded-lg border border-slate-700/80 space-y-0.5">
+                      <div className="font-bold text-white truncate">{authUser.displayName || "Guru RDM"}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{authUser.email || ""}</div>
+                      <div className="text-[10px] font-semibold text-emerald-300 pt-0.5">
+                        {cloudSyncState === "syncing"
+                          ? "⏳ Menyinkronkan ke Cloud..."
+                          : cloudSyncState === "offline"
+                            ? "🟠 Offline — tersimpan lokal"
+                            : cloudSyncState === "error"
+                              ? "⚠️ Gagal sinkron Cloud"
+                              : "✔ Tersinkron otomatis di Cloud"}
+                      </div>
+                    </div>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => runMobileAction(onOpenAdmin)}
+                        className="w-full px-2.5 py-2 rounded-lg text-left bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold flex items-center gap-2 transition"
+                      >
+                        <span>🛡️</span> Menu Admin (Pantau Pengguna)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onForceSyncCloud)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-sky-300 font-bold flex items-center gap-2 transition"
+                    >
+                      <span>🔄</span> Sinkronkan ke Cloud Sekarang
+                    </button>
+                    <button
+                      type="button"
+                      disabled={driveBackupBusy}
+                      onClick={() => runMobileAction(onBackupToPersonalDrive)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 disabled:opacity-50 text-emerald-300 font-bold flex items-center gap-2 transition"
+                    >
+                      <span>📁</span> {driveTokenReady ? "Cadangkan JSON ke Google Drive" : "Hubungkan & Cadangkan ke Drive"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={driveBackupBusy}
+                      onClick={() => runMobileAction(onRestoreFromPersonalDrive)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 disabled:opacity-50 text-teal-300 font-semibold flex items-center gap-2 transition"
+                    >
+                      <span>⬇️</span> Muat JSON dari Google Drive
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onOpenGasCloud)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-indigo-300 font-semibold flex items-center gap-2 transition"
+                    >
+                      <span>✨</span> {gasConnected ? "Pengaturan Apps Script (AI ✔)" : "Atur Apps Script (Untuk AI CP/ATP)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onSignOut)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-rose-300 font-bold flex items-center gap-2 transition"
+                    >
+                      <span>🚪</span> Keluar Akun (Mode Lokal)
+                    </button>
+                  </>
+                ) : gasConnected ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onForceSyncGas)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-emerald-300 font-bold flex items-center gap-2 transition"
+                    >
+                      <span>⬆️</span> Simpan ke Google Drive
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onDownloadGasCloud)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-sky-300 font-bold flex items-center gap-2 transition"
+                    >
+                      <span>⬇️</span> Muat Data dari Drive
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onOpenGasCloud)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-slate-200 font-semibold flex items-center gap-2 transition"
+                    >
+                      <span>⚙️</span> Pengaturan Google Script
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onSignInGoogle)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-amber-300 font-semibold flex items-center gap-2 transition"
+                    >
+                      <span>🔑</span> Login Akun Google (Cloud)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onDisconnectGas)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-rose-300 font-bold flex items-center gap-2 transition"
+                    >
+                      <span>🔌</span> Putuskan Google Script
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onSignInGoogle)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 font-bold flex items-center gap-2 transition"
+                    >
+                      <span>🔑</span> Login Google (Cloud Otomatis)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runMobileAction(onOpenGasCloud)}
+                      className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-emerald-300 font-semibold flex items-center gap-2 transition"
+                    >
+                      <span>📁</span> Google Drive (Apps Script)
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Aksi Cepat */}
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  disabled={!canUndo}
+                  onClick={() => runMobileAction(onUndo)}
+                  className="bg-slate-800 hover:bg-slate-700 disabled:opacity-40 px-2.5 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 border border-slate-700 transition"
+                >
+                  <span>↶</span> Undo
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRedo}
+                  onClick={() => runMobileAction(onRedo)}
+                  className="bg-slate-800 hover:bg-slate-700 disabled:opacity-40 px-2.5 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 border border-slate-700 transition"
+                >
+                  <span>↷</span> Redo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onSave)}
+                  className="bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 border border-slate-700 transition"
+                >
+                  <span>💾</span> Simpan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onPrint)}
+                  className="bg-blue-600 hover:bg-blue-500 px-2.5 py-2 rounded-lg font-bold flex items-center justify-center gap-1.5 transition"
+                >
+                  <span>🖨️</span> Cetak
+                </button>
+              </div>
+
+              {/* Kelola Data */}
+              <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-2 space-y-0.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2 py-1">
+                  Kelola Data &amp; RDM
+                </div>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onOpenStudents)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 font-semibold flex items-center gap-2 transition"
+                >
+                  <span>👥</span> Kelola Daftar Siswa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onOpenImport)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 font-semibold flex items-center gap-2 transition"
+                >
+                  <span>📥</span> Impor Excel / CSV / Template
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onOpenRdmTemplateFill)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-amber-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>📋</span> Isi Template Resmi RDM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onOpenPindahPerangkat)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-violet-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>📱</span> Pindah Perangkat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onOpenSemesterArchives)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-teal-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>📅</span> Arsip Semester
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onExportBackupJson)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-emerald-300 font-semibold flex items-center gap-2 transition"
+                >
+                  <span>📂</span> Unduh Cadangan (JSON)
+                </button>
+              </div>
+
+              {/* Ekspor */}
+              <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-2 space-y-0.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2 py-1">
+                  Ekspor Nilai
+                </div>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onExportExcelClass)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-emerald-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>📊</span> Excel Kelas Aktif (.xlsx)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onExportExcelAll)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-teal-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>📚</span> Excel Semua Kelas (.xlsx)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onDownloadWordDoc)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-sky-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>📄</span> Microsoft Word (.doc)
+                </button>
+              </div>
+
+              {/* Pasang App & Offline */}
+              <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-2 space-y-0.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-2 py-1">
+                  Pasang App &amp; Offline
+                </div>
+                {!isInstalled && (isInstallable || isIOS) && (
+                  <button
+                    type="button"
+                    onClick={handleTriggerInstall}
+                    className="w-full px-2.5 py-2 rounded-lg text-left bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 font-bold flex items-center gap-2 transition"
+                  >
+                    <span>📲</span> Pasang Aplikasi (PWA Offline)
+                  </button>
+                )}
+                {isInstalled && (
+                  <div className="px-2.5 py-1.5 text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5">
+                    <span>✔</span> Terpasang di Perangkat (Offline Ready)
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onDownloadOfflineHtml)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-slate-100 font-semibold flex items-center gap-2 transition"
+                >
+                  <span>🌐</span> Unduh HTML Offline Mandiri
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onDownloadDesktopHta)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-amber-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>🖥️</span> Installer Desktop Windows (.hta)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runMobileAction(onDownloadExePackage)}
+                  className="w-full px-2.5 py-2 rounded-lg text-left hover:bg-slate-700 text-purple-300 font-bold flex items-center gap-2 transition"
+                >
+                  <span>⚙️</span> Rakit 1 File Installer (.EXE)
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {showIOSGuide && (
         <div

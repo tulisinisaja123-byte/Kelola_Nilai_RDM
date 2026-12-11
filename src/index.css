@@ -160,6 +160,11 @@ input[type="range"].excel-zoom-slider::-webkit-slider-thumb {
 input[type="range"].excel-zoom-slider::-webkit-slider-thumb:hover {
   background: #0f172a;
 }
+@media (max-width: 639px) {
+  input[type="range"].excel-zoom-slider {
+    width: 72px;
+  }
+}
 
 @media print {
   @page {

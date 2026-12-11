@@ -952,7 +952,7 @@ export default function App() {
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) {
         e.preventDefault();
-        setZoom((z) => Math.max(60, Math.min(160, z + (e.deltaY < 0 ? 5 : -5))));
+        setZoom((z) => Math.max(30, Math.min(160, z + (e.deltaY < 0 ? 5 : -5))));
       }
     };
 
@@ -2047,6 +2047,7 @@ export default function App() {
           rows={computedRows}
           colWidths={appState.colWidths || {}}
           zoom={zoom}
+          onSetZoom={(val) => setZoom(Math.max(30, Math.min(160, Math.round(Number(val) || 100))))}
           modalOpen={anyModalOpen}
           onAddSumatifColumn={handleAddSumatifColumn}
           onRemoveSumatifColumn={handleRemoveSumatifColumn}
@@ -2084,7 +2085,7 @@ export default function App() {
       <StatusBarZoom
         selectionSummary={selectionSummary}
         zoom={zoom}
-        onSetZoom={(val) => setZoom(Math.max(60, Math.min(160, Math.round(Number(val) || 100))))}
+        onSetZoom={(val) => setZoom(Math.max(30, Math.min(160, Math.round(Number(val) || 100))))}
         isSignedIn={Boolean(authUser || gasConfig?.webAppUrl)}
         cloudSyncState={authUser ? cloudSyncState : gasSyncState}
         cloudProviderLabel={authUser ? "Cloud" : "Google Drive"}
