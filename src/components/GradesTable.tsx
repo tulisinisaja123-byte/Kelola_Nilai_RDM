@@ -476,12 +476,12 @@ export const GradesTable: React.FC<GradesTableProps> = ({
       const row = rows[r];
       if (!row) return null;
       if (c < sumatifCount) {
-        const v = row.rawRec.s?.[c];
+        const v = row.effSumRow?.[c];
         return v !== undefined && v !== null && !Number.isNaN(Number(v)) ? Number(v) : null;
       }
       if (c === sumatifCount) {
-        return row.rawRec.sas !== undefined && row.rawRec.sas !== null && !Number.isNaN(Number(row.rawRec.sas))
-          ? Number(row.rawRec.sas)
+        return row.effSas !== undefined && row.effSas !== null && !Number.isNaN(Number(row.effSas))
+          ? Number(row.effSas)
           : null;
       }
       if (c === sumatifCount + 1) {
