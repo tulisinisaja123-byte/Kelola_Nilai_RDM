@@ -62,11 +62,9 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
 
   const isOnline = useOnlineStatus();
   const [serverAiAvailable, setServerAiAvailable] = useState<boolean | null>(null);
-  const [serverDirectAvailable, setServerDirectAvailable] = useState(false);
   const [gasAiAvailable, setGasAiAvailable] = useState(false);
   const [gasEndpointNeedsUpdate, setGasEndpointNeedsUpdate] = useState(false);
   const [gasNeedsKey, setGasNeedsKey] = useState(false);
-  const [aiTransport, setAiTransport] = useState<"auto" | "server" | "gas">("auto");
   const [availableProviders, setAvailableProviders] = useState<{
     groq: boolean;
     openai: boolean;
@@ -78,8 +76,6 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
     gemini: false,
     ollama: false,
   });
-  const [openaiInvalidFormat, setOpenaiInvalidFormat] = useState(false);
-  const [apiEndpointMissing, setApiEndpointMissing] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<"auto" | "groq" | "openai" | "gemini" | "ollama">("auto");
   const [isLoading, setIsLoading] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
@@ -127,53 +123,34 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
     if (!open) return;
     if (!isOnline) {
       setServerAiAvailable(false);
-      setServerDirectAvailable(false);
       setGasAiAvailable(false);
       return;
     }
-    setServerAiAvailable(null);
-    setApiEndpointMissing(false);
     setGasEndpointNeedsUpdate(false);
     setGasNeedsKey(false);
+
+    if (!gasConfig?.webAppUrl) {
+      setGasAiAvailable(false);
+      setServerAiAvailable(false);
+      setAvailableProviders({ groq: false, openai: false, gemini: false, ollama: false });
+      setSelectedProvider("auto");
+      return;
+    }
+
+    setServerAiAvailable(null);
     let cancelled = false;
 
-    const checkServerPromise = fetch("/api/gemini/status", { cache: "no-store" })
-      .then(async (r) => {
-        if (!r.ok) {
-          return { available: false, __endpointMissing: true };
-        }
-        const ct = r.headers.get("content-type") || "";
-        if (!ct.includes("application/json")) {
-          return { available: false, __endpointMissing: true };
-        }
-        return r.json();
-      })
-      .catch(() => ({ available: false, __endpointMissing: true }));
+    getGasAiStatus(gasConfig)
+      .then((res) => ({ ok: true as const, res }))
+      .catch((err) => ({
+        ok: false as const,
+        error: err instanceof Error ? err.message : String(err),
+      }))
+      .then((gas) => {
+        if (cancelled) return;
 
-    const checkGasPromise = gasConfig?.webAppUrl
-      ? getGasAiStatus(gasConfig)
-          .then((res) => ({ ok: true as const, res }))
-          .catch((err) => ({
-            ok: false as const,
-            error: err instanceof Error ? err.message : String(err),
-          }))
-      : Promise.resolve(null);
-
-    Promise.all([checkServerPromise, checkGasPromise]).then(([srv, gas]) => {
-      if (cancelled) return;
-
-      const srvMissing = Boolean(srv?.__endpointMissing);
-      const srvAvail = Boolean(srv?.available ?? srv?.configured);
-      const srvProvs = {
-        groq: Boolean(srv?.providers?.groq),
-        openai: Boolean(srv?.providers?.openai),
-        gemini: Boolean(srv?.providers?.gemini),
-        ollama: Boolean(srv?.providers?.ollama),
-      };
-
-      let gasAvail = false;
-      let gasProvs = { groq: false, openai: false, gemini: false, ollama: false };
-      if (gas) {
+        let gasAvail = false;
+        let gasProvs = { groq: false, openai: false, gemini: false, ollama: false };
         if (gas.ok) {
           gasAvail = Boolean(gas.res.available);
           gasProvs = {
@@ -185,59 +162,34 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
           if (!gasAvail) {
             setGasNeedsKey(true);
           }
-        } else {
-          if (/Action GET tidak dikenal/i.test(gas.error || "")) {
-            setGasEndpointNeedsUpdate(true);
-          }
+        } else if (/Action GET tidak dikenal/i.test(gas.error || "")) {
+          setGasEndpointNeedsUpdate(true);
         }
-      }
 
-      setServerDirectAvailable(srvAvail);
-      setGasAiAvailable(gasAvail);
-      setApiEndpointMissing(srvMissing);
-      setOpenaiInvalidFormat(Boolean(srv?.openaiKeyInvalidFormat));
+        setGasAiAvailable(gasAvail);
+        setServerAiAvailable(gasAvail);
+        setAvailableProviders(gasProvs);
 
-      const combinedAvail = srvAvail || gasAvail;
-      setServerAiAvailable(combinedAvail);
-
-      if (srvAvail && gasAvail) {
-        setAiTransport("auto");
-      } else if (gasAvail) {
-        setAiTransport("gas");
-      } else if (srvAvail) {
-        setAiTransport("server");
-      } else {
-        setAiTransport("auto");
-      }
-
-      const mergedProvs = {
-        groq: (srvAvail && srvProvs.groq) || (gasAvail && gasProvs.groq),
-        openai: (srvAvail && srvProvs.openai) || (gasAvail && gasProvs.openai),
-        gemini: (srvAvail && srvProvs.gemini) || (gasAvail && gasProvs.gemini),
-        ollama: (srvAvail && srvProvs.ollama) || (gasAvail && gasProvs.ollama),
-      };
-      setAvailableProviders(mergedProvs);
-
-      const activeCount = [
-        mergedProvs.groq,
-        mergedProvs.openai,
-        mergedProvs.gemini,
-        mergedProvs.ollama,
-      ].filter(Boolean).length;
-      if (activeCount > 1) {
-        setSelectedProvider("auto");
-      } else if (mergedProvs.groq) {
-        setSelectedProvider("groq");
-      } else if (mergedProvs.openai) {
-        setSelectedProvider("openai");
-      } else if (mergedProvs.gemini) {
-        setSelectedProvider("gemini");
-      } else if (mergedProvs.ollama) {
-        setSelectedProvider("ollama");
-      } else {
-        setSelectedProvider("auto");
-      }
-    });
+        const activeCount = [
+          gasProvs.groq,
+          gasProvs.openai,
+          gasProvs.gemini,
+          gasProvs.ollama,
+        ].filter(Boolean).length;
+        if (activeCount > 1) {
+          setSelectedProvider("auto");
+        } else if (gasProvs.groq) {
+          setSelectedProvider("groq");
+        } else if (gasProvs.openai) {
+          setSelectedProvider("openai");
+        } else if (gasProvs.gemini) {
+          setSelectedProvider("gemini");
+        } else if (gasProvs.ollama) {
+          setSelectedProvider("ollama");
+        } else {
+          setSelectedProvider("auto");
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -284,9 +236,11 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
         fixedTopics,
       };
 
-      const shouldUseGas =
-        Boolean(gasConfig?.webAppUrl) &&
-        (aiTransport === "gas" || (aiTransport === "auto" && !serverDirectAvailable && gasAiAvailable));
+      if (!gasConfig?.webAppUrl || !gasAiAvailable) {
+        throw new Error(
+          "Generator AI CP/ATP hanya dapat digunakan setelah Google Drive (Apps Script) diseting dan diisi API Key (GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL) di Properti Skrip.",
+        );
+      }
 
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), 50000);
@@ -301,44 +255,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
       } = {};
 
       try {
-        if (shouldUseGas && gasConfig) {
-          resData = await generateTpViaGas(gasConfig, requestPayload, controller.signal);
-        } else {
-          const resp = await fetch("/api/gemini/generate-tp", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            cache: "no-store",
-            signal: controller.signal,
-            body: JSON.stringify(requestPayload),
-          });
-
-          const rawText = await resp.text();
-          const trimmed = rawText.trim();
-          if (trimmed.startsWith("<") || !resp.ok) {
-            if (gasConfig?.webAppUrl && gasAiAvailable) {
-              resData = await generateTpViaGas(gasConfig, requestPayload, controller.signal);
-            } else if (trimmed.startsWith("<")) {
-              if (resp.redirected) {
-                throw new Error("Sesi server preview kedaluwarsa — silakan muat ulang (refresh) halaman.");
-              }
-              const titleMatch = trimmed.match(/<title[^>]*>([^<]+)<\/title>/i);
-              const pageTitle = titleMatch ? ` (${titleMatch[1].trim()})` : "";
-              throw new Error(
-                resp.ok
-                  ? `Server AI tidak tersedia di halaman ini${pageTitle}. Hubungkan lewat Google Apps Script atau jalankan melalui server online.`
-                  : `Server AI timeout / gangguan gateway (HTTP ${resp.status}).`,
-              );
-            } else {
-              throw new Error(`HTTP ${resp.status} dari server AI.`);
-            }
-          } else {
-            try {
-              resData = JSON.parse(trimmed);
-            } catch {
-              throw new Error(`Respons server bukan JSON yang valid (HTTP ${resp.status}).`);
-            }
-          }
-        }
+        resData = await generateTpViaGas(gasConfig, requestPayload, controller.signal);
       } finally {
         window.clearTimeout(timeoutId);
       }
@@ -489,22 +406,12 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                 }`}
               />
               {isOnline && serverAiAvailable === true
-                ? gasAiAvailable && (!serverDirectAvailable || aiTransport === "gas")
-                  ? "Apps Script AI Siap"
-                  : selectedProvider === "groq"
-                    ? "Groq Online Siap"
-                    : selectedProvider === "openai"
-                      ? "ChatGPT Online Siap"
-                      : selectedProvider === "gemini"
-                        ? "Gemini Online Siap"
-                        : selectedProvider === "ollama"
-                          ? "Ollama Siap"
-                          : "AI Online Siap"
+                ? "Apps Script AI Siap"
                 : isOnline && serverAiAvailable === null
-                  ? "Mengecek AI..."
+                  ? "Mengecek Apps Script..."
                   : !isOnline
                     ? "Offline"
-                    : "Server AI Mati"}
+                    : "Perlu Apps Script"}
             </span>
             <button
               type="button"
@@ -523,7 +430,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                 ? "bg-emerald-50 border-emerald-200 text-emerald-900"
                 : isOnline && serverAiAvailable === null
                   ? "bg-slate-50 border-slate-200 text-slate-700"
-                  : "bg-rose-50 border-rose-300 text-rose-950"
+                  : "bg-amber-50 border-amber-300 text-amber-950"
             }`}
           >
             <div className="flex items-center gap-2">
@@ -533,7 +440,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                     ? "bg-emerald-500"
                     : isOnline && serverAiAvailable === null
                       ? "bg-slate-400 animate-pulse"
-                      : "bg-rose-500"
+                      : "bg-amber-500"
                 }`}
               />
               <span>
@@ -541,19 +448,16 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   <>
                     <b>
                       {selectedProvider === "groq"
-                        ? "Groq AI Online Siap"
+                        ? "Groq AI (Apps Script) Siap"
                         : selectedProvider === "openai"
-                          ? "ChatGPT (OpenAI) Online Siap"
+                          ? "ChatGPT (Apps Script) Siap"
                           : selectedProvider === "gemini"
-                            ? "Gemini AI Online Siap"
+                            ? "Gemini AI (Apps Script) Siap"
                             : selectedProvider === "ollama"
-                              ? "Ollama AI Siap"
-                              : "AI Online Siap (Otomatis)"}
+                              ? "Ollama (Apps Script) Siap"
+                              : "Apps Script AI Siap"}
                     </b>{" "}
-                    — Terhubung ke{" "}
-                    {gasAiAvailable && (!serverDirectAvailable || aiTransport === "gas")
-                      ? "Google Apps Script ("
-                      : "server ("}
+                    — Terhubung ke Google Apps Script pribadi Anda (
                     {[
                       availableProviders.groq ? "Groq" : "",
                       availableProviders.openai ? "ChatGPT" : "",
@@ -563,15 +467,10 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                       .filter(Boolean)
                       .join(" / ") || "AI"}
                     ).
-                    {openaiInvalidFormat && (
-                      <span className="block text-amber-700 font-semibold mt-0.5">
-                        Catatan: API Key ChatGPT di Secrets belum berformat <code>sk-...</code>, sehingga otomatis memakai mesin AI lain yang aktif.
-                      </span>
-                    )}
                   </>
                 ) : isOnline && serverAiAvailable === null ? (
                   <>
-                    <b>Memeriksa koneksi server AI &amp; Apps Script...</b>
+                    <b>Memeriksa koneksi Google Apps Script AI...</b>
                   </>
                 ) : !isOnline ? (
                   <>
@@ -579,35 +478,17 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <b>Server AI Tidak Aktif</b> —{" "}
+                    <b>Wajib Atur Google Drive (Apps Script)</b> —{" "}
                     {gasEndpointNeedsUpdate
                       ? "Apps Script Anda sudah terhubung, tetapi masih versi lama. Salin kode Apps Script terbaru lalu Deploy sebagai Versi Baru dan isi API Key di Properti Skrip."
                       : gasNeedsKey
-                        ? "Apps Script sudah siap, tinggal tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL di Setelan Proyek -> Properti Skrip pada script.google.com."
-                        : apiEndpointMissing
-                          ? "Server /api belum aktif di host ini. Anda bisa menghubungkan AI langsung via Google Apps Script (klik tombol di kanan) agar berjalan di mana saja."
-                          : openaiInvalidFormat
-                            ? "API Key ChatGPT di Secrets belum berformat 'sk-...' dan API Key Groq / Gemini belum terbaca."
-                            : "API Key belum terbaca di server. Anda bisa memasangnya di Server atau langsung lewat Google Apps Script."}
+                        ? "Apps Script sudah terhubung, tinggal tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL di Setelan Proyek → Properti Skrip pada script.google.com."
+                        : "Login Google (Cloud Otomatis) hanya untuk sinkronisasi nilai & cadangan Drive. Untuk menggunakan Generator AI CP/ATP, hubungkan Google Drive (Apps Script) pribadi Anda terlebih dahulu."}
                   </>
                 )}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {isOnline && serverDirectAvailable && gasAiAvailable && (
-                <div className="flex items-center gap-1">
-                  <span className="font-semibold text-emerald-900">Jalur:</span>
-                  <select
-                    value={aiTransport}
-                    onChange={(e) => setAiTransport(e.target.value as "auto" | "server" | "gas")}
-                    className="border border-emerald-300 bg-white text-slate-800 font-bold rounded-md px-2 py-0.5 text-[11px] outline-none"
-                  >
-                    <option value="auto">Otomatis</option>
-                    <option value="gas">Apps Script</option>
-                    <option value="server">Server (/api)</option>
-                  </select>
-                </div>
-              )}
               {isOnline &&
                 [
                   availableProviders.groq,
@@ -638,7 +519,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   onClick={onOpenGasModal}
                   className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] shrink-0 transition"
                 >
-                  ☁️ Atur via Apps Script
+                  ☁️ Atur Google Apps Script
                 </button>
               )}
             </div>
@@ -788,9 +669,14 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
 
               <button
                 type="button"
-                disabled={isLoading}
+                disabled={isLoading || !isOnline || !gasAiAvailable}
                 onClick={handleGenerate}
-                className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold px-4 py-1.5 rounded-lg shadow-xs flex items-center gap-1.5 transition"
+                className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-4 py-1.5 rounded-lg shadow-xs flex items-center gap-1.5 transition"
+                title={
+                  !gasAiAvailable
+                    ? "Atur Google Drive (Apps Script) terlebih dahulu untuk mengaktifkan Generator AI"
+                    : "Generate CP / ATP dan Lingkup Materi"
+                }
               >
                 <span>✨</span>{" "}
                 <span>{hasGenerated ? "Buat Ulang CP / ATP" : "Buat CP / ATP & Lingkup Materi"}</span>

@@ -102,6 +102,10 @@
           "type": "object",
           "description": "Peta lebar kolom kustom tabel nilai."
         },
+        "semesterArchives": {
+          "type": "object",
+          "description": "Arsip semester dan tahun pelajaran tersimpan."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -130,6 +134,133 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Daftar admin tambahan yang berhak memantau pengguna aplikasi di seluruh sekolah.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID admin."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180,
+          "description": "Alamat email admin."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama tampilan admin."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID admin yang menambahkan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu penambahan admin dari serverTimestamp()."
+        }
+      },
+      "required": ["uid", "email", "displayName", "addedBy", "createdAt"]
+    },
+    "TeacherUsage": {
+      "title": "TeacherUsage",
+      "description": "Ringkasan aktivitas penggunaan aplikasi oleh guru dari berbagai sekolah untuk pemantauan Admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID guru pengguna."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama tampilan akun Google guru."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180,
+          "description": "Email terverifikasi guru (PII - hanya dapat dibaca pemilik & admin)."
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Nama sekolah/madrasah yang diisi guru."
+        },
+        "teacherNames": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Nama guru mapel yang tercatat di buku nilai."
+        },
+        "academicYear": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Tahun pelajaran aktif."
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Semester aktif."
+        },
+        "subjectCount": {
+          "type": "integer",
+          "description": "Jumlah mata pelajaran yang dikelola."
+        },
+        "classCount": {
+          "type": "integer",
+          "description": "Jumlah kelas yang dikelola."
+        },
+        "studentCount": {
+          "type": "integer",
+          "description": "Total siswa yang dikelola."
+        },
+        "archiveCount": {
+          "type": "integer",
+          "description": "Jumlah arsip semester tersimpan."
+        },
+        "appHost": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Domain host tempat aplikasi diakses (misal vercel.app)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp pertama kali guru menggunakan aplikasi."
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp aktivitas terakhir guru."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "schoolName",
+        "teacherNames",
+        "academicYear",
+        "semester",
+        "subjectCount",
+        "classCount",
+        "studentCount",
+        "archiveCount",
+        "appHost",
+        "createdAt",
+        "lastActiveAt"
+      ]
     }
   },
   "firestore": {
@@ -140,6 +271,14 @@
     "/users/{userId}/workbooks/{workbookId}": {
       "schema": { "$ref": "#/entities/GradebookWorkbook" },
       "description": "Dokumen buku nilai RDM milik pengguna terautentikasi di bawah subkoleksi workbooks."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Dokumen daftar admin terotorisasi."
+    },
+    "/teacherUsages/{usageId}": {
+      "schema": { "$ref": "#/entities/TeacherUsage" },
+      "description": "Catatan aktivitas pemakaian aplikasi per guru/sekolah untuk dashboard Admin."
     }
   }
 }

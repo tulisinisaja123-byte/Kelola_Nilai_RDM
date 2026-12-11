@@ -6,20 +6,204 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
     function isSignedIn() {
       return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'tulisinisaja123@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 180
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkbook(data) {
+      return data.keys().hasAll([
+          'ownerId', 'schoolName', 'academicYear', 'semester', 'titimangsa',
+          'principalName', 'principalNip', 'activeSubjectId', 'activeClassId',
+          'classes', 'subjects', 'classStudents', 'colWidths', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'schoolName', 'academicYear', 'semester', 'titimangsa',
+          'principalName', 'principalNip', 'activeSubjectId', 'activeClassId',
+          'classes', 'subjects', 'classStudents', 'colWidths', 'semesterArchives',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.schoolName is string && data.schoolName.size() <= 160
+        && data.academicYear is string && data.academicYear.size() <= 32
+        && data.semester is string && data.semester.size() <= 32
+        && data.titimangsa is string && data.titimangsa.size() <= 120
+        && data.principalName is string && data.principalName.size() <= 120
+        && data.principalNip is string && data.principalNip.size() <= 64
+        && data.activeSubjectId is string && data.activeSubjectId.size() <= 100
+        && data.activeClassId is string && data.activeClassId.size() <= 64
+        && data.classes is list && data.classes.size() <= 60
+        && (data.classes.size() == 0 || data.classes[0] is map)
+        && data.subjects is list && data.subjects.size() <= 40
+        && (data.subjects.size() == 0 || data.subjects[0] is map)
+        && data.classStudents is map && data.classStudents.size() <= 60
+        && data.colWidths is map && data.colWidths.size() <= 50
+        && (!('semesterArchives' in data) || (data.semesterArchives is map && data.semesterArchives.size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'addedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == adminUid
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() <= 120
+        && isValidId(data.addedBy)
+        && data.addedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTeacherUsage(data, usageId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'schoolName', 'teacherNames',
+          'academicYear', 'semester', 'subjectCount', 'classCount',
+          'studentCount', 'archiveCount', 'appHost', 'createdAt', 'lastActiveAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'schoolName', 'teacherNames',
+          'academicYear', 'semester', 'subjectCount', 'classCount',
+          'studentCount', 'archiveCount', 'appHost', 'createdAt', 'lastActiveAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == usageId
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 180
+        && data.schoolName is string && data.schoolName.size() <= 160
+        && data.teacherNames is string && data.teacherNames.size() <= 240
+        && data.academicYear is string && data.academicYear.size() <= 32
+        && data.semester is string && data.semester.size() <= 32
+        && data.subjectCount is int && data.subjectCount >= 0 && data.subjectCount <= 100
+        && data.classCount is int && data.classCount >= 0 && data.classCount <= 100
+        && data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 5000
+        && data.archiveCount is int && data.archiveCount >= 0 && data.archiveCount <= 100
+        && data.appHost is string && data.appHost.size() <= 120
+        && data.createdAt is timestamp
+        && data.lastActiveAt is timestamp;
+    }
+
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
 
       match /workbooks/{workbookId} {
-        allow read, write: if isOwner(userId);
+        allow get, list: if isSignedIn() && isOwner(userId);
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(workbookId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          && isValidWorkbook(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(workbookId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          && isValidWorkbook(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'schoolName', 'academicYear', 'semester', 'titimangsa',
+            'principalName', 'principalNip', 'activeSubjectId', 'activeClassId',
+            'classes', 'subjects', 'classStudents', 'colWidths', 'semesterArchives', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(workbookId) && isOwner(userId);
       }
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    match /teacherUsages/{usageId} {
+      allow get: if isSignedIn() && isValidId(usageId) && (isOwner(usageId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(usageId)
+        && isOwner(usageId)
+        && isValidTeacherUsage(incoming(), usageId)
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().lastActiveAt == request.time;
+      allow update: if isVerified()
+        && isValidId(usageId)
+        && isOwner(usageId)
+        && isValidTeacherUsage(incoming(), usageId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastActiveAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'schoolName', 'teacherNames',
+          'academicYear', 'semester', 'subjectCount', 'classCount',
+          'studentCount', 'archiveCount', 'appHost', 'lastActiveAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(usageId);
     }
   }
 }

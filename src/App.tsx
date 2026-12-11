@@ -1,5 +1,13 @@
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  reauthenticateWithPopup,
+  signInWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AdminModal } from "./components/AdminModal";
 import { AiTpGeneratorModal } from "./components/AiTpGeneratorModal";
 import { AppHeader, type CloudSyncState } from "./components/AppHeader";
 import { GasCloudModal } from "./components/GasCloudModal";
@@ -24,12 +32,30 @@ import {
   OFFLINE_STORAGE_KEY,
   seedInitialScoresIfEmpty,
 } from "./data/initialState";
-import { auth, googleProvider } from "./firebase";
 import {
+  auth,
+  clearDriveAccessToken,
+  getDriveAccessToken,
+  googleProvider,
+  setDriveAccessToken,
+} from "./firebase";
+import {
+  buildTeacherUsageSummary,
+  checkIsAdmin,
   loadOrCreateCloudWorkbook,
   saveCloudWorkbook,
   subscribeCloudWorkbook,
+  upsertTeacherUsage,
 } from "./services/cloudSync";
+import {
+  createDriveBackupFile,
+  downloadDriveBackupFile,
+  DRIVE_BACKUP_FILE_NAME,
+  DRIVE_BACKUP_FOLDER_NAME,
+  DriveAuthExpiredError,
+  findDriveBackupStatus,
+  overwriteDriveBackupFile,
+} from "./services/driveBackup";
 import {
   loadGasCloud,
   loadGasCloudConfig,
@@ -86,10 +112,17 @@ export default function App() {
   // Firebase Auth & Cloud Sync state
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [cloudSyncState, setCloudSyncState] = useState<CloudSyncState>("idle");
+  const [driveTokenReady, setDriveTokenReady] = useState(false);
+  const [driveBackupBusy, setDriveBackupBusy] = useState(false);
+  const [driveLastBackupAt, setDriveLastBackupAt] = useState<string | null>(null);
+  const pendingInitialDriveBackupRef = useRef(false);
   const cloudReadyUidRef = useRef<string | null>(null);
   const lastCloudSnapRef = useRef<string>("");
   const cloudSaveTimerRef = useRef<number | null>(null);
+  const usageSaveTimerRef = useRef<number | null>(null);
+  const lastUsageKeyRef = useRef<string>("");
   const appStateRef = useRef<RdmAppState>(appState);
   appStateRef.current = appState;
 
@@ -116,6 +149,7 @@ export default function App() {
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [gasModalOpen, setGasModalOpen] = useState(false);
   const [semesterArchivesModalOpen, setSemesterArchivesModalOpen] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
 
   // Promise-based custom dialog state
   const [customDialog, setCustomDialog] = useState<CustomDialogOptions | null>(null);
@@ -180,6 +214,33 @@ export default function App() {
     }
   }, [showToast]);
 
+  const scheduleUsageSync = useCallback((user: User, nextState: RdmAppState, immediate = false) => {
+    if (!user.emailVerified || !navigator.onLine) return;
+    const summaryKey = JSON.stringify(buildTeacherUsageSummary(user, nextState));
+    if (!immediate && summaryKey === lastUsageKeyRef.current) return;
+
+    const runSync = async () => {
+      try {
+        await upsertTeacherUsage(user, nextState);
+        lastUsageKeyRef.current = summaryKey;
+      } catch {
+        // Non-blocking usage logging
+      }
+    };
+
+    if (immediate) {
+      void runSync();
+      return;
+    }
+
+    if (usageSaveTimerRef.current) {
+      window.clearTimeout(usageSaveTimerRef.current);
+    }
+    usageSaveTimerRef.current = window.setTimeout(() => {
+      void runSync();
+    }, 3500);
+  }, []);
+
   const scheduleCloudSave = useCallback((user: User, nextState: RdmAppState) => {
     if (cloudReadyUidRef.current !== user.uid) return;
     const serialized = JSON.stringify(nextState);
@@ -200,11 +261,12 @@ export default function App() {
         await saveCloudWorkbook(user, nextState);
         lastCloudSnapRef.current = serialized;
         setCloudSyncState(navigator.onLine ? "synced" : "offline");
+        scheduleUsageSync(user, nextState, false);
       } catch {
         setCloudSyncState(navigator.onLine ? "error" : "offline");
       }
     }, 1500);
-  }, []);
+  }, [scheduleUsageSync]);
 
   const scheduleGasSave = useCallback((cfg: GasCloudConfig, nextState: RdmAppState) => {
     if (!cfg.autoSync) return;
@@ -238,13 +300,39 @@ export default function App() {
       setAuthUser(user);
       setAuthReady(true);
       if (!user) {
+        clearDriveAccessToken();
+        setDriveTokenReady(false);
+        setDriveLastBackupAt(null);
+        pendingInitialDriveBackupRef.current = false;
         cloudReadyUidRef.current = null;
         lastCloudSnapRef.current = "";
+        lastUsageKeyRef.current = "";
+        setIsAdmin(false);
+        setAdminModalOpen(false);
         setCloudSyncState("idle");
       }
     });
     return unsub;
   }, []);
+
+  // Verify Admin role when signed in
+  useEffect(() => {
+    if (!authReady || !authUser) {
+      setIsAdmin(false);
+      return;
+    }
+    let cancelled = false;
+    checkIsAdmin(authUser)
+      .then((flag) => {
+        if (!cancelled) setIsAdmin(flag);
+      })
+      .catch(() => {
+        if (!cancelled) setIsAdmin(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, authUser]);
 
   // Load initial cloud workbook and subscribe for cross-device live updates when signed in
   const uid = authUser?.uid || null;
@@ -276,6 +364,12 @@ export default function App() {
           showToast("Akun Cloud terhubung — data lokal saat ini tersimpan ke Cloud.");
         }
         setCloudSyncState(navigator.onLine ? "synced" : "offline");
+        const activeStateAfterLoad = createdNew ? appStateRef.current : cloudState;
+        scheduleUsageSync(authUser, activeStateAfterLoad, true);
+        if (pendingInitialDriveBackupRef.current && getDriveAccessToken()) {
+          pendingInitialDriveBackupRef.current = false;
+          void runDriveJsonBackupRef.current(activeStateAfterLoad, true);
+        }
 
         unsubSnapshot = subscribeCloudWorkbook(
           authUser,
@@ -314,29 +408,208 @@ export default function App() {
       if (cloudSaveTimerRef.current) {
         window.clearTimeout(cloudSaveTimerRef.current);
       }
+      if (usageSaveTimerRef.current) {
+        window.clearTimeout(usageSaveTimerRef.current);
+      }
       if (unsubSnapshot) unsubSnapshot();
     };
-  }, [authReady, authUser, uid, persistToBrowser, showToast]);
+  }, [authReady, authUser, uid, persistToBrowser, scheduleUsageSync, showToast]);
+
+  const signInBusyRef = useRef(false);
+
+  const requestDrivePermissionPopup = useCallback(async (): Promise<string | null> => {
+    const existing = getDriveAccessToken();
+    if (existing) {
+      setDriveTokenReady(true);
+      return existing;
+    }
+    if (!navigator.onLine) {
+      showToast("Akses Google Drive memerlukan koneksi internet.");
+      return null;
+    }
+    if (signInBusyRef.current) return null;
+    signInBusyRef.current = true;
+    try {
+      const result = auth.currentUser
+        ? await reauthenticateWithPopup(auth.currentUser, googleProvider)
+        : await signInWithPopup(auth, googleProvider);
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      const token = cred?.accessToken || null;
+      setDriveAccessToken(token);
+      setDriveTokenReady(Boolean(token));
+      if (!token) {
+        showToast("Izin Google Drive belum dicentang saat login. Silakan centang akses Google Drive.");
+      }
+      return token;
+    } catch (err) {
+      const code = (err as { code?: string })?.code || "";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        showToast("Otorisasi Google Drive dibatalkan sebelum selesai.");
+        return null;
+      }
+      if (code === "auth/popup-blocked") {
+        showToast("Popup otorisasi diblokir browser. Izinkan popup lalu coba lagi.");
+        return null;
+      }
+      console.error("Google Drive auth error:", code, err);
+      showToast("Gagal menghubungkan izin Google Drive.");
+      return null;
+    } finally {
+      signInBusyRef.current = false;
+    }
+  }, [showToast]);
+
+  const runDriveJsonBackup = useCallback(
+    async (targetState: RdmAppState, initialAuto = false) => {
+      if (!navigator.onLine) {
+        if (!initialAuto) showToast("Menyimpan cadangan ke Google Drive memerlukan koneksi internet.");
+        return;
+      }
+      const accessToken = initialAuto ? getDriveAccessToken() : await requestDrivePermissionPopup();
+      if (!accessToken) return;
+
+      setDriveBackupBusy(true);
+      try {
+        const status = await findDriveBackupStatus(accessToken);
+        if (!status.file) {
+          const created = await createDriveBackupFile(accessToken, status.folderId, targetState);
+          setDriveLastBackupAt(created.modifiedTime || new Date().toISOString());
+          showToast(
+            `✔ File cadangan "${DRIVE_BACKUP_FILE_NAME}" otomatis dibuat di Google Drive pribadi Anda!`,
+          );
+          return;
+        }
+
+        const updatedLabel = status.file.modifiedTime
+          ? ` (terakhir diperbarui ${new Date(status.file.modifiedTime).toLocaleString("id-ID", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })})`
+          : "";
+
+        const ok = await showCustomDialog({
+          title: "File Cadangan Ditemukan di Google Drive",
+          message:
+            `File "${DRIVE_BACKUP_FILE_NAME}" sudah ada di folder "${DRIVE_BACKUP_FOLDER_NAME}" Google Drive Anda${updatedLabel}.\n\n` +
+            `Apakah Anda ingin memperbarui isi file cadangan di Google Drive dengan data nilai saat ini?`,
+          confirmText: "Ya, Perbarui File Drive",
+        });
+
+        if (!ok) {
+          setDriveLastBackupAt(status.file.modifiedTime);
+          if (!initialAuto) showToast("Pembaruan file Google Drive dibatalkan.");
+          return;
+        }
+
+        const updated = await overwriteDriveBackupFile(accessToken, status.file.id, targetState);
+        setDriveLastBackupAt(updated.modifiedTime || new Date().toISOString());
+        showToast(`✔ File cadangan "${DRIVE_BACKUP_FILE_NAME}" di Google Drive berhasil diperbarui!`);
+      } catch (err) {
+        if (err instanceof DriveAuthExpiredError) {
+          setDriveTokenReady(false);
+          showToast(err.message);
+        } else {
+          showToast(err instanceof Error ? err.message : "Gagal mencadangkan ke Google Drive.");
+        }
+      } finally {
+        setDriveBackupBusy(false);
+      }
+    },
+    [requestDrivePermissionPopup, showCustomDialog, showToast],
+  );
+
+  const runDriveJsonBackupRef = useRef(runDriveJsonBackup);
+  runDriveJsonBackupRef.current = runDriveJsonBackup;
+
+  const handleLoadFromPersonalDrive = useCallback(async () => {
+    if (!navigator.onLine) {
+      showToast("Memuat cadangan dari Google Drive memerlukan koneksi internet.");
+      return;
+    }
+    const accessToken = await requestDrivePermissionPopup();
+    if (!accessToken) return;
+
+    setDriveBackupBusy(true);
+    try {
+      const status = await findDriveBackupStatus(accessToken);
+      if (!status.file) {
+        showToast(
+          `Belum ada file "${DRIVE_BACKUP_FILE_NAME}" di folder "${DRIVE_BACKUP_FOLDER_NAME}" Google Drive Anda.`,
+        );
+        return;
+      }
+
+      const updatedLabel = status.file.modifiedTime
+        ? ` (${new Date(status.file.modifiedTime).toLocaleString("id-ID", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })})`
+        : "";
+
+      const ok = await showCustomDialog({
+        title: "Muat Cadangan JSON dari Google Drive?",
+        message:
+          `Data nilai saat ini akan diganti dengan isi file "${DRIVE_BACKUP_FILE_NAME}" dari Google Drive Anda${updatedLabel}. Lanjutkan?`,
+        confirmText: "Ya, Muat Data Drive",
+      });
+      if (!ok) return;
+
+      const loadedState = await downloadDriveBackupFile(accessToken, status.file.id);
+      const prevSnap = lastSnapshotRef.current;
+      const nextSnap = JSON.stringify(loadedState);
+      setUndoStack((u) => [...u.slice(-MAX_UNDO_HISTORY + 1), prevSnap]);
+      setRedoStack([]);
+      lastSnapshotRef.current = nextSnap;
+      setAppState(loadedState);
+      persistToBrowser(loadedState, false);
+      setDriveLastBackupAt(status.file.modifiedTime);
+      if (authUser) {
+        scheduleCloudSave(authUser, loadedState);
+      }
+      showToast("✔ Data cadangan JSON berhasil dimuat dari Google Drive pribadi Anda!");
+    } catch (err) {
+      if (err instanceof DriveAuthExpiredError) {
+        setDriveTokenReady(false);
+        showToast(err.message);
+      } else {
+        showToast(err instanceof Error ? err.message : "Gagal memuat data dari Google Drive.");
+      }
+    } finally {
+      setDriveBackupBusy(false);
+    }
+  }, [authUser, persistToBrowser, requestDrivePermissionPopup, scheduleCloudSave, showCustomDialog, showToast]);
 
   const handleSignInGoogle = useCallback(async () => {
     if (!navigator.onLine) {
       showToast("Login Google memerlukan koneksi internet. Anda tetap bisa bekerja secara offline.");
       return;
     }
+    if (signInBusyRef.current) return;
+    signInBusyRef.current = true;
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      const accessToken = cred?.accessToken || null;
+      setDriveAccessToken(accessToken);
+      setDriveTokenReady(Boolean(accessToken));
+      if (accessToken) {
+        pendingInitialDriveBackupRef.current = true;
+      }
     } catch (err) {
       const code = (err as { code?: string })?.code || "";
       const message = (err as { message?: string })?.message || "";
-      console.error("Google Sign-In error:", code, message, err);
 
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        showToast("Jendela login Google ditutup sebelum selesai. Klik Masuk Cloud untuk mencoba lagi.");
         return;
       }
       if (code === "auth/popup-blocked") {
         showToast("Popup login diblokir browser. Izinkan popup lalu coba lagi.");
         return;
       }
+
+      console.error("Google Sign-In error:", code, message, err);
+
       if (code === "auth/unauthorized-domain") {
         const host = window.location.hostname || "domain ini";
         await showCustomDialog({
@@ -360,6 +633,8 @@ export default function App() {
         return;
       }
       showToast(`Gagal masuk dengan Google${code ? ` (${code})` : ""}.`);
+    } finally {
+      signInBusyRef.current = false;
     }
   }, [showCustomDialog, showToast]);
 
@@ -368,6 +643,10 @@ export default function App() {
       if (cloudSaveTimerRef.current) {
         window.clearTimeout(cloudSaveTimerRef.current);
       }
+      clearDriveAccessToken();
+      setDriveTokenReady(false);
+      setDriveLastBackupAt(null);
+      pendingInitialDriveBackupRef.current = false;
       await signOut(auth);
       showToast("Berhasil keluar akun. Data lokal di perangkat tetap aman.");
     } catch {
@@ -387,13 +666,14 @@ export default function App() {
       await saveCloudWorkbook(authUser, appStateRef.current);
       cloudReadyUidRef.current = authUser.uid;
       lastCloudSnapRef.current = JSON.stringify(appStateRef.current);
+      scheduleUsageSync(authUser, appStateRef.current, true);
       setCloudSyncState("synced");
       showToast("Seluruh data berhasil disinkronkan ke Cloud.");
     } catch {
       setCloudSyncState("error");
       showToast("Gagal menyinkronkan ke Cloud.");
     }
-  }, [authUser, showToast]);
+  }, [authUser, scheduleUsageSync, showToast]);
 
   const handleConnectGasCloud = useCallback(
     async (nextCfg: GasCloudConfig) => {
@@ -645,6 +925,7 @@ export default function App() {
       aiModalOpen ||
       gasModalOpen ||
       semesterArchivesModalOpen ||
+      adminModalOpen ||
       customDialog,
   );
 
@@ -1703,6 +1984,13 @@ export default function App() {
         onDownloadGasCloud={handleDownloadGasCloud}
         onDisconnectGas={handleDisconnectGas}
         onOpenSemesterArchives={() => setSemesterArchivesModalOpen(true)}
+        isAdmin={isAdmin}
+        onOpenAdmin={() => setAdminModalOpen(true)}
+        driveTokenReady={driveTokenReady}
+        driveBackupBusy={driveBackupBusy}
+        driveLastBackupAt={driveLastBackupAt}
+        onBackupToPersonalDrive={() => void runDriveJsonBackup(appStateRef.current, false)}
+        onRestoreFromPersonalDrive={() => void handleLoadFromPersonalDrive()}
       />
 
       <main
@@ -1910,6 +2198,13 @@ export default function App() {
           setGasModalOpen(false);
           void handleSignInGoogle();
         }}
+        onToast={showToast}
+      />
+
+      <AdminModal
+        open={adminModalOpen && isAdmin}
+        currentUser={authUser}
+        onClose={() => setAdminModalOpen(false)}
         onToast={showToast}
       />
 

@@ -1,6 +1,8 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import {
+  doc,
+  getDocFromServer,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
@@ -27,10 +29,44 @@ function createFirestoreInstance(): Firestore {
   }
 }
 
+export const GOOGLE_DRIVE_SCOPES = [
+  "https://www.googleapis.com/auth/drive.file",
+] as const;
+
 export const db: Firestore = createFirestoreInstance();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+GOOGLE_DRIVE_SCOPES.forEach((scope) => {
+  googleProvider.addScope(scope);
+});
 googleProvider.setCustomParameters({ prompt: "select_account" });
+
+// Keep Google Drive OAuth token strictly in memory (never in localStorage/sessionStorage)
+let cachedDriveAccessToken: string | null = null;
+
+export function setDriveAccessToken(token: string | null): void {
+  cachedDriveAccessToken = token && token.trim() ? token.trim() : null;
+}
+
+export function getDriveAccessToken(): string | null {
+  return cachedDriveAccessToken;
+}
+
+export function clearDriveAccessToken(): void {
+  cachedDriveAccessToken = null;
+}
+
+async function testConnection() {
+  if (typeof window === "undefined") return;
+  try {
+    await getDocFromServer(doc(db, "test", "connection"));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("the client is offline")) {
+      console.error("Please check your Firebase configuration.");
+    }
+  }
+}
+void testConnection();
 
 export enum OperationType {
   CREATE = "create",
