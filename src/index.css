@@ -92,7 +92,7 @@ body.is-col-resizing * {
   position: fixed;
   left: 0;
   right: 0;
-  z-index: 45;
+  z-index: 35;
   pointer-events: auto;
   display: none;
 }
