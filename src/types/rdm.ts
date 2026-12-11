@@ -116,6 +116,7 @@ export interface CustomDialogOptions {
 
 export interface StudentPromotionConfig {
   carryOverStudents: boolean;
+  carryOverSmtLalu?: boolean;
   mode: "same" | "promote";
   classMapping: Record<string, string>;
   studentOverrides?: Record<string, string>;

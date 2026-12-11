@@ -13,6 +13,7 @@ import {
   FileText,
   FolderUp,
   GraduationCap,
+  History,
   Info,
   Loader2,
   Plus,
@@ -1500,6 +1501,7 @@ interface SemesterArchivesModalProps {
   onSaveArchive: (archiveName: string) => void;
   onLoadArchive: (archiveId: string) => void;
   onDeleteArchive: (archiveId: string) => void;
+  onApplyArchiveAsSmtLalu: (archiveId: string) => void;
   onCreateNewSemester: (
     academicYear: string,
     semester: string,
@@ -1515,6 +1517,7 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
   onSaveArchive,
   onLoadArchive,
   onDeleteArchive,
+  onApplyArchiveAsSmtLalu,
   onCreateNewSemester,
   onToast,
 }) => {
@@ -1522,6 +1525,7 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
   const [newAcademicYear, setNewAcademicYear] = useState("");
   const [newSemester, setNewSemester] = useState<"Ganjil" | "Genap">("Ganjil");
   const [carryOver, setCarryOver] = useState(true);
+  const [carryOverSmtLalu, setCarryOverSmtLalu] = useState(true);
   const [promotionMode, setPromotionMode] = useState<"same" | "promote">("same");
   const [classMapping, setClassMapping] = useState<Record<string, string>>({});
   const [studentOverrides, setStudentOverrides] = useState<Record<string, string>>({});
@@ -1531,6 +1535,7 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
     if (open) {
       const defName = `TP ${state.academicYear || "2025/2026"} - Smt ${state.semester || "Genap"}`;
       setArchiveTitle(defName);
+      setCarryOverSmtLalu(true);
 
       const curYear = state.academicYear || "2025/2026";
       const curSmt = state.semester || "Genap";
@@ -1657,7 +1662,6 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
                     return;
                   }
                   onSaveArchive(archiveTitle.trim());
-                  onToast(`Berhasil menyimpan arsip: ${archiveTitle.trim()}`);
                 }}
                 className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
@@ -1665,6 +1669,12 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
                 <span>Simpan Arsip Semester Ini</span>
               </button>
             </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Nilai Akhir (<strong className="text-slate-800">NA RDM</strong>) dari arsip ini
+              otomatis mengisi kolom <strong className="text-slate-800">Nilai Smt Lalu</strong>{" "}
+              saat membuat semester baru, atau ikut memperbarui arsip semester berikutnya jika sudah
+              tersimpan.
+            </p>
           </div>
 
           {/* Section 2: Saved archives */}
@@ -1692,7 +1702,7 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
                         {new Date(arc.updatedAt).toLocaleString("id-ID")}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -1703,6 +1713,17 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
                         className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-md text-xs transition-colors"
                       >
                         Buka / Muat
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onApplyArchiveAsSmtLalu(arc.id);
+                        }}
+                        className="bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold px-2.5 py-1.5 rounded-md text-xs inline-flex items-center gap-1 transition-colors"
+                        title="Ambil Nilai Akhir (NA RDM) dari arsip ini ke kolom Nilai Smt Lalu pada semester aktif saat ini"
+                      >
+                        <History className="w-3.5 h-3.5" strokeWidth={1.85} />
+                        <span>Jadikan Smt Lalu</span>
                       </button>
                       <button
                         type="button"
@@ -1806,6 +1827,20 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
 
             {carryOver && (
               <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3">
+                <label className="flex items-start gap-2 pb-2.5 border-b border-slate-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={carryOverSmtLalu}
+                    onChange={(e) => setCarryOverSmtLalu(e.target.checked)}
+                    className="mt-0.5 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 w-4 h-4 shrink-0"
+                  />
+                  <span className="text-xs font-semibold text-slate-900 leading-relaxed">
+                    Isi otomatis <strong className="text-emerald-800">Nilai Smt Lalu</strong> dari
+                    Nilai Akhir (<strong className="text-slate-900">NA RDM</strong>) semester saat
+                    ini
+                  </span>
+                </label>
+
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-800">Penempatan Kelas Siswa:</span>
                   <div className="inline-flex rounded-md bg-slate-100 p-0.5 border border-slate-200">
@@ -2010,13 +2045,11 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
                   }
                   onCreateNewSemester(newAcademicYear.trim(), newSemester, {
                     carryOverStudents: carryOver,
+                    carryOverSmtLalu: carryOver ? carryOverSmtLalu : false,
                     mode: carryOver ? promotionMode : "same",
                     classMapping,
                     studentOverrides,
                   });
-                  onToast(
-                    `Berhasil membuat Semester Baru: TP ${newAcademicYear.trim()} – Smt ${newSemester}`,
-                  );
                   onClose();
                 }}
                 className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 transition-colors"

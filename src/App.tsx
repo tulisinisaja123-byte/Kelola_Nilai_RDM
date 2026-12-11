@@ -1729,6 +1729,172 @@ export default function App() {
     reader.readAsText(file);
   };
 
+  const normalizeStudentMatchKey = (value: string) =>
+    String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+
+  const buildSubjectNaRdmLookup = (sourceState: RdmAppState) => {
+    type SubjectNaIndex = {
+      byClassStudentId: Map<string, number>;
+      byStudentId: Map<string, number>;
+      byClassStudentName: Map<string, number>;
+      byStudentName: Map<string, number>;
+    };
+
+    const bySubjectId = new Map<string, SubjectNaIndex>();
+    const bySubjectName = new Map<string, SubjectNaIndex>();
+
+    (sourceState.subjects || []).forEach((subj) => {
+      const idx: SubjectNaIndex = {
+        byClassStudentId: new Map(),
+        byStudentId: new Map(),
+        byClassStudentName: new Map(),
+        byStudentName: new Map(),
+      };
+
+      const classIdSet = new Set<string>();
+      getSubjectClasses(sourceState, subj).forEach((c) => classIdSet.add(c.id));
+      Object.keys(subj.scoresByClass || {}).forEach((cid) => classIdSet.add(cid));
+
+      classIdSet.forEach((clsId) => {
+        const rows = computeClassRows(sourceState, subj, clsId);
+        rows.forEach((r) => {
+          if (r.naRdm === null || Number.isNaN(Number(r.naRdm))) return;
+          const val = Math.round(Number(r.naRdm));
+          idx.byClassStudentId.set(`${clsId}::${r.student.id}`, val);
+          if (!idx.byStudentId.has(r.student.id)) {
+            idx.byStudentId.set(r.student.id, val);
+          }
+          const normName = normalizeStudentMatchKey(r.student.name);
+          if (normName) {
+            idx.byClassStudentName.set(`${clsId}::${normName}`, val);
+            if (!idx.byStudentName.has(normName)) {
+              idx.byStudentName.set(normName, val);
+            }
+          }
+        });
+      });
+
+      bySubjectId.set(subj.id, idx);
+      const normSubjName = normalizeStudentMatchKey(subj.name);
+      if (normSubjName && !bySubjectName.has(normSubjName)) {
+        bySubjectName.set(normSubjName, idx);
+      }
+    });
+
+    return (
+      subjectId: string,
+      subjectName: string,
+      classId: string,
+      studentId: string,
+      studentName: string,
+      origin?: { srcClsId: string; srcStudentId: string; normName: string },
+    ): number | null => {
+      const subjIdx =
+        bySubjectId.get(subjectId) || bySubjectName.get(normalizeStudentMatchKey(subjectName));
+      if (!subjIdx) return null;
+
+      if (origin) {
+        const fromOriginClassId = subjIdx.byClassStudentId.get(
+          `${origin.srcClsId}::${origin.srcStudentId}`,
+        );
+        if (fromOriginClassId !== undefined) return fromOriginClassId;
+
+        const fromOriginId = subjIdx.byStudentId.get(origin.srcStudentId);
+        if (fromOriginId !== undefined) return fromOriginId;
+
+        if (origin.normName) {
+          const fromOriginClassName = subjIdx.byClassStudentName.get(
+            `${origin.srcClsId}::${origin.normName}`,
+          );
+          if (fromOriginClassName !== undefined) return fromOriginClassName;
+
+          const fromOriginName = subjIdx.byStudentName.get(origin.normName);
+          if (fromOriginName !== undefined) return fromOriginName;
+        }
+      }
+
+      const bySameClassId = subjIdx.byClassStudentId.get(`${classId}::${studentId}`);
+      if (bySameClassId !== undefined) return bySameClassId;
+
+      const byAnyId = subjIdx.byStudentId.get(studentId);
+      if (byAnyId !== undefined) return byAnyId;
+
+      const normName = normalizeStudentMatchKey(studentName);
+      if (normName) {
+        const bySameClassName = subjIdx.byClassStudentName.get(`${classId}::${normName}`);
+        if (bySameClassName !== undefined) return bySameClassName;
+
+        const byAnyName = subjIdx.byStudentName.get(normName);
+        if (byAnyName !== undefined) return byAnyName;
+      }
+
+      return null;
+    };
+  };
+
+  const applyNaRdmAsSmtLalu = (
+    sourceState: RdmAppState,
+    targetState: RdmAppState,
+    originMap?: Map<string, { srcClsId: string; srcStudentId: string; normName: string }>,
+  ): number => {
+    const lookupNaRdm = buildSubjectNaRdmLookup(sourceState);
+    let updatedCount = 0;
+
+    (targetState.subjects || []).forEach((subj) => {
+      if (!subj.scoresByClass) subj.scoresByClass = {};
+      getSubjectClasses(targetState, subj).forEach((cls) => {
+        if (!subj.scoresByClass[cls.id]) subj.scoresByClass[cls.id] = {};
+        const stList = targetState.classStudents[cls.id] || [];
+        const sumCount = subj.classSettings?.[cls.id]?.tps?.length || 10;
+
+        stList.forEach((st) => {
+          const origin = originMap?.get(`${cls.id}::${st.id}`);
+          const prevNa = lookupNaRdm(subj.id, subj.name, cls.id, st.id, st.name, origin);
+          if (prevNa === null) return;
+
+          const existingRec = subj.scoresByClass[cls.id][st.id];
+          if (existingRec) {
+            existingRec.smtLalu = prevNa;
+          } else {
+            subj.scoresByClass[cls.id][st.id] = {
+              s: Array.from({ length: sumCount }, () => null),
+              sas: null,
+              smtLalu: prevNa,
+            };
+          }
+          updatedCount += 1;
+        });
+      });
+    });
+
+    return updatedCount;
+  };
+
+  const getNextSemesterInfo = (
+    academicYear: string,
+    semester: string,
+  ): { academicYear: string; semester: string } | null => {
+    const yr = String(academicYear || "").trim();
+    const smt = String(semester || "").trim().toLowerCase();
+    if (!yr) return null;
+    if (smt === "ganjil") {
+      return { academicYear: yr, semester: "Genap" };
+    }
+    if (smt === "genap") {
+      const parts = yr.split("/");
+      if (parts.length === 2 && !Number.isNaN(Number(parts[0])) && !Number.isNaN(Number(parts[1]))) {
+        return {
+          academicYear: `${Number(parts[0]) + 1}/${Number(parts[1]) + 1}`,
+          semester: "Ganjil",
+        };
+      }
+    }
+    return null;
+  };
+
   const handleSaveArchive = (archiveName: string) => {
     setUndoStack((prev) => [...prev, JSON.stringify(appState)].slice(-MAX_UNDO_HISTORY));
     setRedoStack([]);
@@ -1762,11 +1928,38 @@ export default function App() {
       }
     });
 
+    let syncedNextName = "";
+    let syncedNextCount = 0;
+    const nextSemInfo = getNextSemesterInfo(nextState.academicYear, nextState.semester);
+    if (nextSemInfo) {
+      const nextArc = Object.values(nextState.semesterArchives).find(
+        (arc) =>
+          arc.id !== archiveId &&
+          arc.academicYear === nextSemInfo.academicYear &&
+          String(arc.semester || "").toLowerCase() === nextSemInfo.semester.toLowerCase(),
+      );
+      if (nextArc?.data) {
+        syncedNextCount = applyNaRdmAsSmtLalu(arcData, nextArc.data);
+        if (syncedNextCount > 0) {
+          nextArc.updatedAt = new Date().toISOString();
+          syncedNextName = nextArc.name;
+        }
+      }
+    }
+
     lastSnapshotRef.current = JSON.stringify(nextState);
     setAppState(nextState);
     persistToBrowser(nextState, true);
     if (authUser) scheduleCloudSave(authUser, nextState);
     else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, nextState);
+
+    if (syncedNextCount > 0) {
+      showToast(
+        `Arsip "${archiveName}" disimpan & ${syncedNextCount} Nilai Smt Lalu di arsip ${syncedNextName} ikut diperbarui.`,
+      );
+    } else {
+      showToast(`Berhasil menyimpan arsip: ${archiveName}`);
+    }
   };
 
   const handleLoadArchive = (archiveId: string) => {
@@ -1820,6 +2013,30 @@ export default function App() {
     else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, nextState);
   };
 
+  const handleApplyArchiveAsSmtLalu = (archiveId: string) => {
+    const currentState = appStateRef.current;
+    const arc = currentState.semesterArchives?.[archiveId];
+    if (!arc?.data) return;
+
+    setUndoStack((prev) => [...prev, JSON.stringify(currentState)].slice(-MAX_UNDO_HISTORY));
+    setRedoStack([]);
+
+    const nextState = JSON.parse(JSON.stringify(currentState)) as RdmAppState;
+    const updatedCount = applyNaRdmAsSmtLalu(arc.data, nextState);
+
+    lastSnapshotRef.current = JSON.stringify(nextState);
+    setAppState(nextState);
+    persistToBrowser(nextState, true);
+    if (authUser) scheduleCloudSave(authUser, nextState);
+    else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, nextState);
+
+    if (updatedCount > 0) {
+      showToast(`Berhasil mengisi ${updatedCount} Nilai Smt Lalu dari arsip ${arc.name}.`);
+    } else {
+      showToast(`Belum ada Nilai Akhir (NA RDM) yang cocok di arsip ${arc.name}.`);
+    }
+  };
+
   const handleCreateNewSemester = (
     newYear: string,
     newSmt: string,
@@ -1851,6 +2068,8 @@ export default function App() {
     const nextState = JSON.parse(JSON.stringify(currentSnapshot)) as RdmAppState;
     nextState.academicYear = newYear;
     nextState.semester = newSmt;
+
+    const originMap = new Map<string, { srcClsId: string; srcStudentId: string; normName: string }>();
 
     if (!promotion.carryOverStudents) {
       nextState.classes.forEach((c) => {
@@ -1903,10 +2122,25 @@ export default function App() {
           const exists = nextClassStudents[targetId].some((x) => x.id === st.id);
           const finalId = exists ? `${targetId}_s_${Date.now()}_${idx}` : st.id;
           nextClassStudents[targetId].push({ id: finalId, name: st.name });
+          originMap.set(`${targetId}::${finalId}`, {
+            srcClsId: srcCls.id,
+            srcStudentId: st.id,
+            normName: normalizeStudentMatchKey(st.name),
+          });
         });
       });
 
       nextState.classStudents = nextClassStudents;
+    } else {
+      Object.entries(nextState.classStudents || {}).forEach(([clsId, stList]) => {
+        (stList || []).forEach((st) => {
+          originMap.set(`${clsId}::${st.id}`, {
+            srcClsId: clsId,
+            srcStudentId: st.id,
+            normName: normalizeStudentMatchKey(st.name),
+          });
+        });
+      });
     }
 
     nextState.subjects.forEach((subj) => {
@@ -1925,6 +2159,11 @@ export default function App() {
         });
       });
     });
+
+    let filledSmtLaluCount = 0;
+    if (promotion.carryOverStudents && promotion.carryOverSmtLalu !== false) {
+      filledSmtLaluCount = applyNaRdmAsSmtLalu(currentSnapshot, nextState, originMap);
+    }
 
     const nextYrSlug = newYear.replace(/[^a-zA-Z0-9]/g, "_");
     const nextSmtSlug = newSmt.toLowerCase();
@@ -1948,6 +2187,14 @@ export default function App() {
     persistToBrowser(nextState, true);
     if (authUser) scheduleCloudSave(authUser, nextState);
     else if (gasConfigRef.current) scheduleGasSave(gasConfigRef.current, nextState);
+
+    if (filledSmtLaluCount > 0) {
+      showToast(
+        `Semester baru TP ${newYear} – Smt ${newSmt} dibuat & ${filledSmtLaluCount} Nilai Smt Lalu terisi otomatis.`,
+      );
+    } else {
+      showToast(`Berhasil membuat Semester Baru: TP ${newYear} – Smt ${newSmt}`);
+    }
   };
 
   return (
@@ -2180,6 +2427,7 @@ export default function App() {
         onSaveArchive={handleSaveArchive}
         onLoadArchive={handleLoadArchive}
         onDeleteArchive={handleDeleteArchive}
+        onApplyArchiveAsSmtLalu={handleApplyArchiveAsSmtLalu}
         onCreateNewSemester={handleCreateNewSemester}
         onToast={showToast}
       />
