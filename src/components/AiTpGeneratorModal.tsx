@@ -1,3 +1,4 @@
+import { AlertCircle, Check, Cloud, Loader2, RefreshCw, Sparkles, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useOnlineStatus } from "../hooks/usePWA";
 import {
@@ -321,7 +322,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
         setDimensiCoverText("");
       }
 
-      setResultBadge(`AI ONLINE (${modelUsed}) • ${cleanMapel} ${cleanKelas}`);
+      setResultBadge(`AI Online (${modelUsed}) · ${cleanMapel} ${cleanKelas}`);
       setHasGenerated(true);
     } catch (err) {
       const rawMsg =
@@ -362,38 +363,43 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
     onClose();
   };
 
+  const fieldCls =
+    "w-full border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 rounded-md px-3 py-2 text-[13px] font-medium text-slate-900 bg-white outline-none transition-colors";
+
   return (
     <div
       id="aiTpGeneratorModal"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-4 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden text-xs">
-        <div className="px-4 py-3 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-indigo-500/30 border border-indigo-400/40 flex items-center justify-center text-sm">
-              ✨
-            </span>
-            <div>
-              <h3 className="text-sm font-extrabold tracking-tight">
-                Generate AI — CP / ATP &amp; Lingkup Materi Siap RDM
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden text-[13px] text-slate-800">
+        {/* Header Hijau Madrasah Solid */}
+        <div className="px-5 py-3.5 bg-[#0b1915] border-b border-emerald-900/60 text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-700/40 border border-emerald-500/40 flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-[15px] font-bold tracking-tight text-white truncate">
+                Generator CP / ATP &amp; Lingkup Materi RDM
               </h3>
-              <p className="text-[11px] text-indigo-200">
-                Susun Capaian Pembelajaran, Lingkup Materi &amp; butir TP siap RDM lalu centang yang ingin diterapkan ke kelas{" "}
-                <span className="font-bold text-emerald-300">{classId}</span>
+              <p className="text-xs text-slate-300 mt-0.5 truncate">
+                Susun Capaian Pembelajaran dan butir TP untuk kelas{" "}
+                <strong className="font-semibold text-emerald-300">{classId}</strong>
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+
+          <div className="flex items-center gap-3 shrink-0">
             <span
-              className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full border ${
+              className={`hidden sm:inline-flex items-center gap-1.5 text-xs font-medium ${
                 isOnline && serverAiAvailable === true
-                  ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/50"
+                  ? "text-emerald-300"
                   : isOnline && serverAiAvailable === null
-                    ? "bg-slate-700 text-slate-200 border-slate-500"
-                    : "bg-amber-500/20 text-amber-200 border-amber-400/50"
+                    ? "text-slate-300"
+                    : "text-amber-300"
               }`}
             >
               <span
@@ -401,14 +407,14 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   isOnline && serverAiAvailable === true
                     ? "bg-emerald-400"
                     : isOnline && serverAiAvailable === null
-                      ? "bg-slate-300 animate-pulse"
-                      : "bg-amber-400 animate-pulse"
+                      ? "bg-slate-400"
+                      : "bg-amber-400"
                 }`}
               />
               {isOnline && serverAiAvailable === true
-                ? "Apps Script AI Siap"
+                ? "Apps Script Siap"
                 : isOnline && serverAiAvailable === null
-                  ? "Mengecek Apps Script..."
+                  ? "Memeriksa Koneksi..."
                   : !isOnline
                     ? "Offline"
                     : "Perlu Apps Script"}
@@ -416,37 +422,38 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="text-slate-300 hover:text-white text-xl font-bold px-2 leading-none"
+              className="text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 p-1.5 rounded-md transition-colors"
+              aria-label="Tutup modal"
             >
-              ×
+              <X className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
         </div>
 
-        <div className="p-4 overflow-y-auto flex-1 space-y-3">
+        {/* Body */}
+        <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+          {/* Status Connection Bar (unboxed hairline border, readable text) */}
           <div
-            className={`rounded-xl px-3 py-2 border flex flex-wrap items-center justify-between gap-2 text-[11px] ${
+            className={`rounded-lg px-3.5 py-2.5 border flex flex-wrap items-center justify-between gap-2.5 text-xs leading-relaxed ${
               isOnline && serverAiAvailable === true
-                ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                ? "bg-emerald-50/70 border-emerald-200 text-emerald-950"
                 : isOnline && serverAiAvailable === null
                   ? "bg-slate-50 border-slate-200 text-slate-700"
-                  : "bg-amber-50 border-amber-300 text-amber-950"
+                  : "bg-amber-50/80 border-amber-300 text-slate-900"
             }`}
           >
-            <div className="flex items-center gap-2">
-              <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  isOnline && serverAiAvailable === true
-                    ? "bg-emerald-500"
-                    : isOnline && serverAiAvailable === null
-                      ? "bg-slate-400 animate-pulse"
-                      : "bg-amber-500"
-                }`}
-              />
+            <div className="flex items-start gap-2.5 flex-1 min-w-[240px]">
+              {isOnline && serverAiAvailable === true ? (
+                <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" strokeWidth={2} />
+              ) : isOnline && serverAiAvailable === null ? (
+                <Loader2 className="w-4 h-4 text-slate-500 animate-spin shrink-0 mt-0.5" strokeWidth={2} />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" strokeWidth={2} />
+              )}
               <span>
                 {isOnline && serverAiAvailable === true ? (
                   <>
-                    <b>
+                    <strong className="font-semibold">
                       {selectedProvider === "groq"
                         ? "Groq AI (Apps Script) Siap"
                         : selectedProvider === "openai"
@@ -456,8 +463,8 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                             : selectedProvider === "ollama"
                               ? "Ollama (Apps Script) Siap"
                               : "Apps Script AI Siap"}
-                    </b>{" "}
-                    — Terhubung ke Google Apps Script pribadi Anda (
+                    </strong>{" "}
+                    <span aria-hidden="true">·</span> Terhubung ke Google Apps Script pribadi (
                     {[
                       availableProviders.groq ? "Groq" : "",
                       availableProviders.openai ? "ChatGPT" : "",
@@ -469,26 +476,24 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                     ).
                   </>
                 ) : isOnline && serverAiAvailable === null ? (
-                  <>
-                    <b>Memeriksa koneksi Google Apps Script AI...</b>
-                  </>
+                  <strong className="font-semibold">Memeriksa koneksi Google Apps Script AI...</strong>
                 ) : !isOnline ? (
                   <>
-                    <b>Perangkat Offline</b> — Generator AI hanya berjalan secara online (butuh koneksi internet).
+                    <strong className="font-semibold">Perangkat Offline</strong> — Generator AI memerlukan koneksi internet aktif.
                   </>
                 ) : (
                   <>
-                    <b>Wajib Atur Google Drive (Apps Script)</b> —{" "}
+                    <strong className="font-semibold">Perlu Atur Google Drive (Apps Script)</strong> —{" "}
                     {gasEndpointNeedsUpdate
-                      ? "Apps Script Anda sudah terhubung, tetapi masih versi lama. Salin kode Apps Script terbaru lalu Deploy sebagai Versi Baru dan isi API Key di Properti Skrip."
+                      ? "Apps Script Anda masih versi lama. Salin kode terbaru, Deploy sebagai Versi Baru, dan isi API Key di Properti Skrip."
                       : gasNeedsKey
-                        ? "Apps Script sudah terhubung, tinggal tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL di Setelan Proyek → Properti Skrip pada script.google.com."
-                        : "Login Google (Cloud Otomatis) hanya untuk sinkronisasi nilai & cadangan Drive. Untuk menggunakan Generator AI CP/ATP, hubungkan Google Drive (Apps Script) pribadi Anda terlebih dahulu."}
+                        ? "Apps Script sudah terhubung, tinggal tambahkan GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY / OLLAMA_BASE_URL di Properti Skrip pada script.google.com."
+                        : "Login Google hanya untuk sinkronisasi nilai & cadangan Drive. Untuk Generator AI CP/ATP, hubungkan Google Apps Script pribadi Anda terlebih dahulu."}
                   </>
                 )}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {isOnline &&
                 [
                   availableProviders.groq,
@@ -496,67 +501,70 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   availableProviders.gemini,
                   availableProviders.ollama,
                 ].filter(Boolean).length > 1 && (
-                <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-emerald-900">Mesin AI:</span>
-                  <select
-                    value={selectedProvider}
-                    onChange={(e) =>
-                      setSelectedProvider(e.target.value as "auto" | "groq" | "openai" | "gemini" | "ollama")
-                    }
-                    className="border border-emerald-300 bg-white text-slate-800 font-bold rounded-md px-2 py-0.5 text-[11px] outline-none"
-                  >
-                    <option value="auto">Otomatis (Prioritas Aktif)</option>
-                    {availableProviders.groq && <option value="groq">Groq AI</option>}
-                    {availableProviders.openai && <option value="openai">ChatGPT (OpenAI)</option>}
-                    {availableProviders.gemini && <option value="gemini">Google Gemini</option>}
-                    {availableProviders.ollama && <option value="ollama">Ollama</option>}
-                  </select>
-                </div>
-              )}
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-800">Mesin AI:</span>
+                    <select
+                      value={selectedProvider}
+                      onChange={(e) =>
+                        setSelectedProvider(e.target.value as "auto" | "groq" | "openai" | "gemini" | "ollama")
+                      }
+                      className="border border-slate-300 bg-white text-slate-900 font-semibold rounded-md px-2.5 py-1 text-xs outline-none focus:border-emerald-600"
+                    >
+                      <option value="auto">Otomatis (Prioritas Aktif)</option>
+                      {availableProviders.groq && <option value="groq">Groq AI</option>}
+                      {availableProviders.openai && <option value="openai">ChatGPT (OpenAI)</option>}
+                      {availableProviders.gemini && <option value="gemini">Google Gemini</option>}
+                      {availableProviders.ollama && <option value="ollama">Ollama</option>}
+                    </select>
+                  </div>
+                )}
               {isOnline && !serverAiAvailable && onOpenGasModal && (
                 <button
                   type="button"
                   onClick={onOpenGasModal}
-                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] shrink-0 transition"
+                  className="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors"
                 >
-                  ☁️ Atur Google Apps Script
+                  <Cloud className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.85} />
+                  <span>Atur Google Apps Script</span>
                 </button>
               )}
             </div>
           </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+
+          {/* Form Controls (flat, clean hairline spacing, readable labels) */}
+          <div className="space-y-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Mata Pelajaran</label>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">Mata Pelajaran</label>
                 <input
                   type="text"
                   value={mapel}
                   onChange={(e) => setMapel(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white focus:border-indigo-500 outline-none"
+                  className={fieldCls}
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Kelas / Fase</label>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">Kelas / Fase</label>
                 <input
                   type="text"
                   value={kelas}
                   onChange={(e) => setKelas(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white focus:border-indigo-500 outline-none"
+                  className={fieldCls}
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Semester</label>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">Semester</label>
                 <select
                   value={smt}
                   onChange={(e) => setSmt(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white focus:border-indigo-500 outline-none"
+                  className={fieldCls}
                 >
                   <option value="Ganjil">Ganjil</option>
                   <option value="Genap">Genap</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Kurikulum</label>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">Kurikulum</label>
                 <select
                   value={kurikulum}
                   onChange={(e) => {
@@ -564,7 +572,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                     setKurikulum(nextKur);
                     setShowKbc(nextKur.toLowerCase().includes("cinta") || nextKur.toLowerCase().includes("kbc"));
                   }}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white focus:border-indigo-500 outline-none"
+                  className={fieldCls}
                 >
                   <option value="Kurikulum Merdeka Berbasis Cinta (KBC Kemenag)">
                     Kurikulum Merdeka Berbasis Cinta (KBC)
@@ -577,30 +585,30 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="font-bold text-slate-700 text-[11px]">
-                  Topik / Materi Pokok di Sekolah Anda (Opsional — satu materi per baris atau pisahkan dengan titik koma)
+              <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
+                <label className="font-semibold text-slate-800 text-xs">
+                  Topik / Materi Pokok (Opsional, satu baris per materi)
                 </label>
-                <span className="text-[10px] text-indigo-600 font-semibold">
-                  Jika diisi, AI menjaga materi Anda tanpa menebak materi lain
+                <span className="text-xs text-emerald-700 font-medium">
+                  Jika diisi, AI menyusun TP sesuai daftar materi Anda
                 </span>
               </div>
               <textarea
-                rows={2}
+                rows={3}
                 value={customTopics}
                 onChange={(e) => setCustomTopics(e.target.value)}
-                placeholder={"Contoh (satu per baris):\nPengukuran dan Besaran\nVektor\nGerak Lurus"}
-                className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium bg-white focus:border-indigo-500 outline-none resize-y"
+                placeholder={"Contoh:\nPengukuran dan Besaran\nVektor\nGerak Lurus"}
+                className="w-full border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 rounded-md px-3 py-2 text-[13px] leading-relaxed font-medium text-slate-900 bg-white outline-none resize-y transition-colors"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="font-bold text-slate-700 text-[11px]">
-                  Prompt Perintah AI (Dapat Diedit Bebas)
+              <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
+                <label className="font-semibold text-slate-800 text-xs">
+                  Prompt Perintah AI (Dapat Diedit)
                 </label>
-                <span className="text-[10px] text-slate-500">
-                  Format otomatis menyesuaikan kolom TP RDM (KKO awal kecil, tanpa titik, maks. 120 kar)
+                <span className="text-xs text-slate-600">
+                  Format TP RDM: KKO awal huruf kecil · tanpa titik · maks. 120 karakter
                 </span>
               </div>
               <textarea
@@ -611,17 +619,17 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   setPromptEdited(true);
                   setPromptText(e.target.value);
                 }}
-                className="w-full min-h-[72px] border border-slate-300 rounded-lg px-3 py-2 text-xs leading-relaxed font-medium bg-white focus:border-indigo-500 outline-none resize-y"
+                className="w-full min-h-[82px] border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15 rounded-md px-3 py-2 text-[13px] leading-relaxed font-normal text-slate-900 bg-slate-50/50 focus:bg-white outline-none resize-y transition-colors"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="text-[11px] font-semibold text-slate-600">Jumlah Butir TP:</label>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <label className="text-xs font-semibold text-slate-800">Jumlah Butir TP:</label>
                 <select
                   value={tpMode}
                   onChange={(e) => setTpMode(e.target.value as "auto" | "manual")}
-                  className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white"
+                  className="border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-white outline-none focus:border-emerald-600"
                 >
                   <option value="auto">Otomatis (Sesuai Kurikulum &amp; Semester)</option>
                   <option value="manual">Manual (Tentukan Sendiri)</option>
@@ -630,7 +638,7 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                   <select
                     value={tpCount}
                     onChange={(e) => setTpCount(Number(e.target.value))}
-                    className="border border-indigo-300 rounded-lg px-2 py-1 text-xs font-bold bg-indigo-50 text-indigo-900"
+                    className="border border-emerald-400 rounded-md px-2.5 py-1.5 text-xs font-num font-bold bg-emerald-50 text-emerald-900 outline-none"
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                       <option key={n} value={n}>
@@ -641,29 +649,29 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-[11px]">
-                <span className="font-semibold text-slate-600">Gaya hasil:</span>
-                <label className="inline-flex items-center gap-1 font-semibold text-slate-700 cursor-pointer">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span className="font-semibold text-slate-700">Gaya hasil:</span>
+                <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer">
                   <input
                     type="radio"
                     name="aiGenStyle"
                     value="rdm"
                     checked={aiStyle === "rdm"}
                     onChange={() => setAiStyle("rdm")}
-                    className="text-indigo-600"
-                  />{" "}
-                  RDM Ketat (siap kolom RDM)
+                    className="text-emerald-700 focus:ring-emerald-600"
+                  />
+                  <span>RDM Ketat</span>
                 </label>
-                <label className="inline-flex items-center gap-1 font-semibold text-slate-700 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer">
                   <input
                     type="radio"
                     name="aiGenStyle"
                     value="bebas"
                     checked={aiStyle === "bebas"}
                     onChange={() => setAiStyle("bebas")}
-                    className="text-indigo-600"
-                  />{" "}
-                  Bebas (kalimat utuh)
+                    className="text-emerald-700 focus:ring-emerald-600"
+                  />
+                  <span>Kalimat Utuh</span>
                 </label>
               </div>
 
@@ -671,112 +679,118 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                 type="button"
                 disabled={isLoading || !isOnline || !gasAiAvailable}
                 onClick={handleGenerate}
-                className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-4 py-1.5 rounded-lg shadow-xs flex items-center gap-1.5 transition"
+                className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 text-xs whitespace-nowrap transition-colors"
                 title={
                   !gasAiAvailable
                     ? "Atur Google Drive (Apps Script) terlebih dahulu untuk mengaktifkan Generator AI"
                     : "Generate CP / ATP dan Lingkup Materi"
                 }
               >
-                <span>✨</span>{" "}
+                {isLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={2} />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" strokeWidth={1.85} />
+                )}
                 <span>{hasGenerated ? "Buat Ulang CP / ATP" : "Buat CP / ATP & Lingkup Materi"}</span>
               </button>
             </div>
           </div>
 
           {isLoading && (
-            <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-center space-y-1.5">
-              <div className="inline-block w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-              <div className="font-bold text-indigo-900">
-                AI sedang menyusun Capaian Pembelajaran (CP), Lingkup Materi, dan ATP siap RDM...
+            <div className="border border-emerald-200 bg-emerald-50/50 rounded-lg p-4 text-center space-y-1.5">
+              <Loader2 className="w-5 h-5 text-emerald-700 animate-spin mx-auto" strokeWidth={2} />
+              <div className="font-semibold text-sm text-slate-900">
+                Sedang menyusun Capaian Pembelajaran dan butir TP siap RDM...
               </div>
-              <div className="text-[11px] text-indigo-700">
-                Menyesuaikan fase kelas, semester, aturan format RDM, dan kurikulum yang dipilih.
+              <div className="text-xs text-slate-600">
+                Menyesuaikan fase kelas, semester, format RDM, dan kurikulum yang dipilih.
               </div>
             </div>
           )}
 
           {errorMsg && !isLoading && (
-            <div className="bg-rose-50 border border-rose-300 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-0.5 text-xs">
-                <div className="font-extrabold text-rose-900">Gagal Menghasilkan CP / ATP dari Server AI</div>
+            <div className="bg-rose-50 border border-rose-300 rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1 text-xs flex-1 min-w-[220px]">
+                <div className="font-bold text-rose-900 text-[13px]">Gagal Menghasilkan CP / ATP dari Server AI</div>
                 <p className="text-rose-800 leading-relaxed">{errorMsg}</p>
               </div>
               <button
                 type="button"
                 onClick={handleGenerate}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs shrink-0 transition"
+                className="bg-rose-700 hover:bg-rose-800 text-white font-semibold px-3.5 py-2 rounded-md text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors"
               >
-                Coba Lagi
+                <RefreshCw className="w-3.5 h-3.5" strokeWidth={2} />
+                <span>Coba Lagi</span>
               </button>
             </div>
           )}
 
           {hasGenerated && !isLoading && (
-            <div className="space-y-3">
-              <div className="rounded-xl p-3 space-y-1 border bg-emerald-50/70 border-emerald-200">
+            <div className="space-y-3.5 pt-1">
+              <div className="rounded-lg p-3.5 space-y-1.5 border border-emerald-200 bg-emerald-50/45">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">
+                  <span className="text-xs font-bold text-emerald-950">
                     Capaian Pembelajaran (CP)
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-300">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="text-xs font-medium text-emerald-800">
                     {resultBadge}
                   </span>
                 </div>
-                <p className="text-xs text-slate-800 leading-relaxed font-medium">{cpText}</p>
+                <p className="text-[13px] text-slate-900 leading-relaxed">{cpText}</p>
                 {dimensiCoverText && (
-                  <p className="text-[11px] text-slate-600 leading-relaxed">{dimensiCoverText}</p>
+                  <p className="text-xs text-slate-700 leading-relaxed pt-1 border-t border-emerald-200/70">
+                    {dimensiCoverText}
+                  </p>
                 )}
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="bg-slate-100 px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="font-extrabold text-slate-800 text-[11px] uppercase">
-                      Pilih Lingkup Materi &amp; Tujuan Pembelajaran (TP)
+              <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <div className="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-bold text-slate-900">
+                      Pilih Lingkup Materi &amp; Tujuan Pembelajaran
                     </span>
                     {isKbc && (
-                      <label className="ml-2 inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={showKbc}
                           onChange={(e) => setShowKbc(e.target.checked)}
-                          className="rounded text-rose-600"
-                        />{" "}
-                        Tampilkan KBC
+                          className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                        />
+                        <span>Tampilkan KBC</span>
                       </label>
                     )}
-                    <span className="ml-1.5 text-[11px] font-bold text-indigo-700">
-                      ({selectedCount} dari {items.length} dipilih)
+                    <span className="text-slate-600 font-num">
+                      · {selectedCount} dari {items.length} dipilih
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px]">
+                  <div className="flex items-center gap-2.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setItems((prev) => prev.map((it) => ({ ...it, checked: true })))}
-                      className="font-bold text-indigo-700 hover:underline"
+                      className="font-semibold text-emerald-700 hover:underline"
                     >
                       Pilih Semua
                     </button>
-                    <span className="text-slate-300">|</span>
+                    <span aria-hidden="true" className="text-slate-300">·</span>
                     <button
                       type="button"
                       onClick={() => setItems((prev) => prev.map((it) => ({ ...it, checked: false })))}
-                      className="font-semibold text-slate-600 hover:underline"
+                      className="font-medium text-slate-600 hover:underline"
                     >
                       Batal Pilih
                     </button>
                   </div>
                 </div>
 
-                <div className="divide-y divide-slate-200 max-h-[260px] overflow-y-auto bg-white">
+                <div className="divide-y divide-slate-200 max-h-[280px] overflow-y-auto bg-white">
                   {items.map((item, idx) => {
                     const validation = validateRdmTp(item.tp);
                     return (
                       <label
                         key={item.id}
-                        className="flex items-start gap-2.5 p-2.5 hover:bg-indigo-50/50 cursor-pointer transition"
+                        className="flex items-start gap-3 p-3 hover:bg-slate-50 cursor-pointer transition-colors"
                       >
                         <input
                           type="checkbox"
@@ -787,25 +801,29 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                               prev.map((it, i) => (i === idx ? { ...it, checked } : it)),
                             );
                           }}
-                          className="mt-1 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                          className="mt-1 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 cursor-pointer"
                         />
-                        <div className="flex-1 min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300 font-bold text-[10px]">
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-num font-bold text-emerald-800">
                                 TP {idx + 1}
                               </span>
-                              <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-bold text-[10px]">
+                              <span aria-hidden="true" className="text-slate-300">·</span>
+                              <span className="font-semibold text-slate-900">
                                 {item.lingkup}
                               </span>
                               {showKbc && item.kbc && (
-                                <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 border border-rose-200 font-bold text-[10px] leading-relaxed inline-block">
-                                  ♥ KBC: {formatShortKbcBadge(item.kbc)}
-                                </span>
+                                <>
+                                  <span aria-hidden="true" className="text-slate-300">·</span>
+                                  <span className="text-emerald-700 font-medium">
+                                    KBC: {formatShortKbcBadge(item.kbc)}
+                                  </span>
+                                </>
                               )}
                             </div>
                             <span
-                              className={`text-[10px] font-bold ${
+                              className={`font-num text-xs font-semibold ${
                                 aiStyle === "rdm" && validation.length > 120
                                   ? "text-amber-700"
                                   : "text-emerald-700"
@@ -824,11 +842,11 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                                 prev.map((it, i) => (i === idx ? { ...it, tp: val } : it)),
                               );
                             }}
-                            className="w-full text-xs text-slate-800 bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-400 rounded px-2 py-1.5 outline-none resize-y leading-relaxed"
+                            className="w-full text-[13px] text-slate-900 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-emerald-600 rounded-md px-2.5 py-1.5 outline-none resize-y leading-relaxed"
                           />
                           {aiStyle === "rdm" && item.tp.trim() && (
-                            <p className="text-[10px] text-slate-500 leading-snug">
-                              <b>Pratinjau di Rapor RDM:</b> “Menunjukkan penguasaan yang baik dalam {item.tp.trim()}.”
+                            <p className="text-xs text-slate-600 leading-snug">
+                              <strong className="font-semibold text-slate-700">Pratinjau RDM:</strong> “Menunjukkan penguasaan yang baik dalam {item.tp.trim()}.”
                             </p>
                           )}
                         </div>
@@ -838,41 +856,42 @@ export const AiTpGeneratorModal: React.FC<AiTpGeneratorModalProps> = ({
                 </div>
               </div>
 
-              <div className="bg-blue-50/60 border border-blue-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3 text-[11px]">
-                  <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+              <div className="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-4 text-xs">
+                  <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer">
                     <input
                       type="radio"
                       name="aiApplyMode"
                       value="replace"
                       checked={applyMode === "replace"}
                       onChange={() => setApplyMode("replace")}
-                      className="text-indigo-600"
+                      className="text-emerald-700 focus:ring-emerald-600"
                     />
                     <span>
-                      Ganti isi TP mulai dari <b>TP 1</b>
+                      Ganti isi mulai dari <strong className="font-semibold">TP 1</strong>
                     </span>
                   </label>
-                  <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 font-medium text-slate-800 cursor-pointer">
                     <input
                       type="radio"
                       name="aiApplyMode"
                       value="append"
                       checked={applyMode === "append"}
                       onChange={() => setApplyMode("append")}
-                      className="text-indigo-600"
+                      className="text-emerald-700 focus:ring-emerald-600"
                     />
                     <span>
-                      Isi ke slot <b>TP yang masih kosong</b>
+                      Isi ke slot <strong className="font-semibold">TP kosong</strong>
                     </span>
                   </label>
                 </div>
                 <button
                   type="button"
                   onClick={handleApply}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-1.5 rounded-lg shadow-xs flex items-center gap-1.5 transition"
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 text-xs whitespace-nowrap transition-colors"
                 >
-                  <span>✔</span> Terapkan TP Terpilih ke Kelas <span>{classId}</span>
+                  <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
+                  <span>Terapkan TP ke Kelas {classId}</span>
                 </button>
               </div>
             </div>

@@ -1,3 +1,14 @@
+import {
+  BarChart3,
+  FlaskConical,
+  Maximize2,
+  Minimize2,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  UserPlus,
+  X,
+} from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClassSetting, ComputedStudentRow, SubjectData } from "../types/rdm";
 import { calcColMean } from "../utils/calculations";
@@ -189,8 +200,8 @@ export const GradesTable: React.FC<GradesTableProps> = ({
 
   const isCompact = sumatifCount > 11;
   const isUltraCompact = sumatifCount > 15;
-  const numFontCls = isUltraCompact ? "text-[10px]" : isCompact ? "text-[11px]" : "text-xs";
-  const gearBtnCls = isUltraCompact ? "w-3.5 h-3.5 text-[8px]" : "w-4 h-4 text-[10px]";
+  const numFontCls = isUltraCompact ? "text-[11px]" : isCompact ? "text-xs" : "text-[13px]";
+  const gearBtnCls = isUltraCompact ? "w-3.5 h-3.5 text-[9px]" : "w-4 h-4 text-[10px]";
 
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
@@ -820,7 +831,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
           rowSpan={2}
           data-col-width-key="no"
           style={{ width: `${wNo}px` }}
-          className="resizable-col sticky-no bg-slate-900 text-white font-bold px-1 py-2.5 border-r border-slate-700 text-center"
+          className="resizable-col sticky-no bg-[#0f172a] text-white font-semibold px-1 py-2.5 border-r border-slate-700 text-center"
         >
           NO
           <div
@@ -833,7 +844,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
           rowSpan={2}
           data-col-width-key="name"
           style={{ width: `${wName}px` }}
-          className="resizable-col sticky-name bg-slate-900 text-white font-bold px-2.5 py-2.5 border-r border-slate-700 text-left"
+          className="resizable-col sticky-name bg-[#0f172a] text-white font-semibold px-2.5 py-2.5 border-r border-slate-700 text-left"
         >
           NAMA SISWA
           <div
@@ -845,7 +856,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
         </th>
         <th
           colSpan={sumatifCount + 1}
-          className="bg-[#172554] text-white font-bold py-1.5 px-2 border-b border-r border-slate-700 text-center tracking-wide truncate"
+          className="bg-[#1e293b] text-white font-semibold py-1.5 px-2 border-b border-r border-slate-700 text-center tracking-wide truncate"
         >
           SUMATIF (LINGKUP MATERI / TP)
         </th>
@@ -853,19 +864,20 @@ export const GradesTable: React.FC<GradesTableProps> = ({
           rowSpan={2}
           data-col-width-key="sas"
           style={{ width: `${wSas}px` }}
-          className="resizable-col bg-[#1e1b4b] text-white font-bold px-1 py-2 border-r border-slate-700 text-center"
+          className="resizable-col bg-[#0f172a] text-white font-semibold px-1 py-2 border-r border-slate-700 text-center"
         >
           <div className="flex items-center justify-center gap-1">
             <span>SAS</span>
             <button
               type="button"
               onClick={() => onOpenColumnKatrolModal("sas")}
-              className={`${gearBtnCls} rounded flex items-center justify-center no-print transition ${
-                sasHasKatrol ? "bg-amber-400 text-slate-950 font-extrabold" : "bg-indigo-500/40 hover:bg-indigo-400 text-white"
+              className={`${gearBtnCls} rounded flex items-center justify-center no-print transition-colors ${
+                sasHasKatrol ? "bg-amber-400 text-slate-950" : "bg-white/10 hover:bg-white/20 text-slate-200"
               }`}
               title="Katrol Kolom SAS Khusus Kelas Ini"
+              aria-label="Katrol kolom SAS"
             >
-              ⚙
+              <SlidersHorizontal className="w-2.5 h-2.5" strokeWidth={2} />
             </button>
           </div>
           <div
@@ -878,7 +890,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
           rowSpan={2}
           data-col-width-key="na_awal"
           style={{ width: `${wNaAwal}px` }}
-          className="resizable-col bg-slate-900 text-white font-bold px-1 py-2 border-r border-slate-700 text-center leading-tight"
+          className="resizable-col bg-[#0f172a] text-white font-semibold px-1 py-2 border-r border-slate-700 text-center leading-tight"
         >
           NA
           <br />
@@ -889,14 +901,14 @@ export const GradesTable: React.FC<GradesTableProps> = ({
             onDoubleClick={(e) => autoFitColumnWidth(e, "na_awal")}
           />
         </th>
-        <th colSpan={2} className="bg-[#064e3b] text-white font-bold py-1.5 px-1 border-b border-r border-slate-700 text-center">
+        <th colSpan={2} className="bg-[#064e3b] text-white font-semibold py-1.5 px-1 border-b border-r border-emerald-900 text-center">
           NA (RDM)
         </th>
         <th
           rowSpan={2}
           data-col-width-key="smtLalu"
           style={{ width: `${wSmtLalu}px` }}
-          className="resizable-col bg-slate-900 text-white font-bold px-1 py-2 border-r border-slate-700 text-center leading-tight"
+          className="resizable-col bg-[#0f172a] text-white font-semibold px-1 py-2 border-r border-slate-700 text-center leading-tight"
         >
           NILAI
           <br />
@@ -911,7 +923,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
           rowSpan={2}
           data-col-width-key="ket"
           style={{ width: `${wKet}px` }}
-          className="resizable-col bg-slate-900 text-white font-bold px-1 py-2 border-r border-slate-700 text-center leading-tight"
+          className="resizable-col bg-[#0f172a] text-white font-semibold px-1 py-2 border-r border-slate-700 text-center leading-tight"
         >
           KET.
           <br />
@@ -926,7 +938,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
           rowSpan={2}
           data-col-width-key="aksi"
           style={{ width: `${wAksi}px` }}
-          className="bg-slate-900 text-white font-bold px-1 py-2 text-center no-print"
+          className="bg-[#0f172a] text-white font-semibold px-1 py-2 text-center no-print"
         >
           AKSI
         </th>
@@ -942,32 +954,34 @@ export const GradesTable: React.FC<GradesTableProps> = ({
               key={i}
               data-col-width-key={`s_${i}`}
               style={{ width: `${customW}px` }}
-              className="resizable-col group bg-slate-800 text-white font-bold py-1.5 px-0.5 border-r border-slate-700 text-center"
+              className="resizable-col group bg-[#1e293b] text-white font-semibold py-1.5 px-0.5 border-r border-slate-700 text-center"
               title={tpDesc}
             >
               <div className="flex flex-col items-center gap-0.5 overflow-hidden">
                 <div className="flex items-center justify-center gap-0.5">
-                  <span className={`text-emerald-300 ${isUltraCompact ? "text-[10px]" : "text-[11px]"}`}>{i + 1}</span>
+                  <span className={`font-num text-emerald-300 ${isUltraCompact ? "text-[10px]" : "text-[11px]"}`}>{i + 1}</span>
                   {sumatifCount > 1 && (
                     <button
                       type="button"
                       onClick={() => onRemoveSumatifColumn(i)}
                       title={`Hapus Kolom Sumatif ${i + 1}`}
-                      className="opacity-0 group-hover:opacity-100 text-[10px] text-rose-300 hover:text-rose-100 leading-none transition no-print"
+                      className="opacity-0 group-hover:opacity-100 text-rose-300 hover:text-rose-100 leading-none transition-opacity no-print"
+                      aria-label={`Hapus kolom sumatif ${i + 1}`}
                     >
-                      ×
+                      <X className="w-2.5 h-2.5" strokeWidth={2.2} />
                     </button>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenColumnKatrolModal(`s_${i}`)}
-                  className={`${gearBtnCls} rounded flex items-center justify-center no-print transition ${
-                    hasKatrol ? "bg-amber-400 text-slate-950 font-extrabold" : "bg-slate-700 hover:bg-slate-600 text-slate-300"
+                  className={`${gearBtnCls} rounded flex items-center justify-center no-print transition-colors ${
+                    hasKatrol ? "bg-amber-400 text-slate-950" : "bg-white/10 hover:bg-white/20 text-slate-300"
                   }`}
                   title={`Katrol Kolom Sumatif ${i + 1} Khusus Kelas ${classId}`}
+                  aria-label={`Katrol kolom sumatif ${i + 1}`}
                 >
-                  ⚙
+                  <SlidersHorizontal className="w-2.5 h-2.5" strokeWidth={2} />
                 </button>
               </div>
               <div
@@ -982,7 +996,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
         <th
           data-col-width-key="r"
           style={{ width: `${wR}px` }}
-          className="resizable-col bg-[#1e3a8a] text-white font-extrabold py-1.5 px-1 border-r border-slate-700 text-center"
+          className="resizable-col bg-[#334155] text-white font-bold py-1.5 px-1 border-r border-slate-700 text-center"
           title="Rata-rata Sumatif"
         >
           R
@@ -995,7 +1009,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
         <th
           data-col-width-key="nilai"
           style={{ width: `${wNilai}px` }}
-          className="resizable-col bg-[#065f46] text-white font-bold py-1.5 px-1 border-r border-slate-700 text-center"
+          className="resizable-col bg-[#065f46] text-white font-semibold py-1.5 px-1 border-r border-emerald-900 text-center"
         >
           NILAI
           <div
@@ -1007,7 +1021,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
         <th
           data-col-width-key="pred"
           style={{ width: `${wPred}px` }}
-          className="resizable-col bg-[#065f46] text-white font-bold py-1.5 px-1 border-r border-slate-700 text-center"
+          className="resizable-col bg-[#065f46] text-white font-semibold py-1.5 px-1 border-r border-emerald-900 text-center"
         >
           PRED
           <div
@@ -1054,63 +1068,82 @@ export const GradesTable: React.FC<GradesTableProps> = ({
         </div>
       </div>
 
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-3 md:px-4 py-2 border-b border-slate-200 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 no-print">
-          <div className="flex items-center gap-1.5 text-xs min-w-0 w-full lg:w-auto lg:flex-1">
-            <span className="font-extrabold text-slate-800 uppercase whitespace-nowrap shrink-0">
-              DAFTAR NILAI KELAS <span className="text-blue-700">{classId}</span>
+      <section className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="px-3 md:px-4 py-2.5 border-b border-slate-200 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 no-print">
+          <div className="flex items-center gap-2 text-[13px] min-w-0 w-full lg:w-auto lg:flex-1">
+            <span className="font-bold text-slate-900 whitespace-nowrap shrink-0">
+              Daftar Nilai Kelas <span className="text-emerald-700">{classId}</span>
             </span>
-            <span className="text-slate-400 shrink-0 hidden sm:inline">•</span>
-            <span className="text-[11px] text-slate-500 truncate hidden sm:inline">
-              Klik <b>⚙</b> katrol kolom • Seret tepi header untuk ubah lebar • Blok &amp; <b>Ctrl+V</b> ala Excel • <b>Ctrl+Z</b> Undo
+            <span aria-hidden="true" className="text-slate-300 shrink-0 hidden sm:inline">·</span>
+            <span className="text-xs text-slate-600 truncate hidden sm:inline">
+              Seret tepi header untuk ubah lebar · Blok &amp; Ctrl+V ala Excel · Ctrl+Z Undo
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={onAddSumatifColumn}
-              className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors"
             >
-              + Kolom Sumatif
-            </button>
-            <button
-              type="button"
-              onClick={onFillSampleData}
-              className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
-              title="Isi data nilai simulasi untuk pengujian"
-            >
-              Simulasi Nilai
-            </button>
-            <button
-              type="button"
-              onClick={onOpenDistributionModal}
-              className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
-            >
-              Simulasi Distribusi
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>Kolom Sumatif</span>
             </button>
             <button
               type="button"
               onClick={onAddNewStudentRow}
-              className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors"
             >
-              + Tambah Siswa
+              <UserPlus className="w-3.5 h-3.5 text-slate-600" strokeWidth={1.75} />
+              <span>Tambah Siswa</span>
+            </button>
+            <button
+              type="button"
+              onClick={onFillSampleData}
+              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+              title="Isi data nilai simulasi untuk pengujian"
+            >
+              <FlaskConical className="w-3.5 h-3.5 text-slate-600" strokeWidth={1.75} />
+              <span>Simulasi Nilai</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenDistributionModal}
+              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-slate-600" strokeWidth={1.75} />
+              <span>Distribusi</span>
             </button>
             <button
               type="button"
               onClick={onResetCurrentClassData}
-              className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+              className="bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-300 text-xs font-semibold px-2.5 py-1.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors"
               title="Kosongkan seluruh nilai siswa pada kelas aktif"
             >
-              Reset Kelas
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Reset Kelas</span>
             </button>
             {onSetZoom && (
               <button
                 type="button"
                 onClick={handleToggleFitScreen}
-                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5 py-1 rounded-lg whitespace-nowrap transition"
+                className={`border text-xs font-semibold px-2.5 py-1.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+                  zoom < 95
+                    ? "bg-emerald-50 text-emerald-900 border-emerald-300"
+                    : "bg-white hover:bg-slate-50 text-slate-800 border-slate-300"
+                }`}
                 title="Sesuaikan ukuran tabel agar pas di layar atau kembalikan ke 100% (juga bisa cubit 2 jari di HP)"
               >
-                {zoom < 95 ? `🔍 100% (${zoom}%)` : "🔍 Pas Layar"}
+                {zoom < 95 ? (
+                  <>
+                    <Maximize2 className="w-3.5 h-3.5" strokeWidth={2} />
+                    <span className="font-num">100% ({zoom}%)</span>
+                  </>
+                ) : (
+                  <>
+                    <Minimize2 className="w-3.5 h-3.5 text-emerald-700" strokeWidth={2} />
+                    <span>Pas Layar</span>
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -1145,9 +1178,9 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                 const sasRaw = r.rawRec.sas;
                 const sasEff = r.effSas;
                 const sasKatrolled = sasEff !== null && sasRaw !== null && Number(sasEff) !== Number(sasRaw);
-                const naColorCls = r.naRdm !== null && r.naRdm < kktp ? "text-rose-600" : "text-emerald-700";
+                const naColorCls = r.naRdm !== null && r.naRdm < kktp ? "text-rose-600" : "text-emerald-800";
 
-                let ketNode: React.ReactNode = <span className="text-slate-400">-</span>;
+                let ketNode: React.ReactNode = <span className="text-slate-400 font-num">-</span>;
                 if (
                   r.naRdm !== null &&
                   r.rawRec.smtLalu !== null &&
@@ -1156,11 +1189,11 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                 ) {
                   const diff = r.naRdm - Number(r.rawRec.smtLalu);
                   if (diff > 0) {
-                    ketNode = <span className="text-emerald-600 font-bold text-[11px]">▲ Naik (+{diff})</span>;
+                    ketNode = <span className="text-emerald-700 font-semibold font-num text-xs">Naik +{diff}</span>;
                   } else if (diff < 0) {
-                    ketNode = <span className="text-rose-600 font-bold text-[11px]">▼ Turun ({diff})</span>;
+                    ketNode = <span className="text-rose-600 font-semibold font-num text-xs">Turun {diff}</span>;
                   } else {
-                    ketNode = <span className="text-slate-600 font-semibold text-[11px]">▪ Tetap (0)</span>;
+                    ketNode = <span className="text-slate-600 font-medium font-num text-xs">Tetap 0</span>;
                   }
                 }
 
@@ -1185,17 +1218,17 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                 const smtSel = cellSelectionClasses(smtLaluCol);
 
                 return (
-                  <tr key={st.id} className={`${rowBg} hover:bg-blue-50/40 transition-colors`}>
-                    <td className={`sticky-no ${stickyBg} py-1 px-1 border-r border-slate-200 text-center text-slate-500 font-semibold ${numFontCls}`}>
+                  <tr key={st.id} className={`${rowBg} hover:bg-emerald-50/35 transition-colors`}>
+                    <td className={`sticky-no ${stickyBg} py-1 px-1 border-r border-slate-200 text-center text-slate-600 font-semibold font-num ${numFontCls}`}>
                       {rIdx + 1}
                     </td>
                     <td className={`sticky-name ${stickyBg} py-1 px-2 border-r border-slate-200`}>
                       <NameCellInput
                         value={st.name}
                         onCommit={(val) => onStudentNameChange(st.id, val)}
-                        className={`w-full font-semibold text-slate-800 ${
-                          isCompact ? "text-[11px]" : "text-xs"
-                        } bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white rounded px-1 py-0.5 outline-none truncate`}
+                        className={`w-full font-semibold text-slate-900 ${
+                          isCompact ? "text-xs" : "text-[13px]"
+                        } bg-transparent border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-white rounded px-1 py-0.5 outline-none truncate`}
                       />
                     </td>
 
@@ -1203,7 +1236,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                       const effVal = r.effSumRow[c];
                       const rawVal = r.rawRec.s ? r.rawRec.s[c] : null;
                       const isKatrolled = effVal !== null && rawVal !== null && Number(effVal) !== Number(rawVal);
-                      const colorCls = effVal !== null && effVal < kktp ? "text-rose-600" : "text-slate-700";
+                      const colorCls = effVal !== null && effVal < kktp ? "text-rose-600" : "text-slate-900";
                       const selMeta = cellSelectionClasses(c);
                       return (
                         <td
@@ -1222,7 +1255,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                             onMouseDown={(e) => handleCellMouseDown(e, rIdx, c)}
                             onMouseEnter={() => handleCellMouseEnter(rIdx, c)}
                             onCommit={(raw) => onScoreChange(st.id, "s", c, raw)}
-                            className={`w-full text-center font-semibold ${numFontCls} py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white outline-none bg-transparent ${colorCls}`}
+                            className={`w-full text-center font-semibold font-num ${numFontCls} py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-white outline-none bg-transparent ${colorCls}`}
                           />
                           {selMeta.isFillCorner && (
                             <div
@@ -1235,14 +1268,14 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                       );
                     })}
 
-                    <td className={`py-1 px-1 border-r border-slate-200 text-center font-bold text-blue-700 bg-blue-50/30 ${numFontCls}`}>
+                    <td className={`py-1 px-1 border-r border-slate-200 text-center font-bold font-num text-slate-800 bg-slate-100/70 ${numFontCls}`}>
                       {r.avgSum !== null ? r.avgSum : "-"}
                     </td>
 
                     <td
                       data-row={rIdx}
                       data-col={sasCol}
-                      className={`excel-cell p-0.5 border-r border-slate-200 text-center bg-indigo-50/30 ${sasSel.cls}`}
+                      className={`excel-cell p-0.5 border-r border-slate-200 text-center bg-slate-50/70 ${sasSel.cls}`}
                     >
                       <ScoreCellInput
                         value={sasEff}
@@ -1254,7 +1287,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                         onMouseDown={(e) => handleCellMouseDown(e, rIdx, sasCol)}
                         onMouseEnter={() => handleCellMouseEnter(rIdx, sasCol)}
                         onCommit={(raw) => onScoreChange(st.id, "sas", 0, raw)}
-                        className={`w-full text-center font-bold ${numFontCls} py-0.5 rounded border border-transparent hover:border-indigo-300 focus:border-indigo-500 focus:bg-white outline-none bg-transparent text-indigo-950`}
+                        className={`w-full text-center font-bold font-num ${numFontCls} py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-white outline-none bg-transparent text-slate-900`}
                       />
                       {sasSel.isFillCorner && (
                         <div
@@ -1265,18 +1298,18 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                       )}
                     </td>
 
-                    <td className={`py-1 px-1 border-r border-slate-200 text-center font-semibold text-slate-600 ${numFontCls}`}>
+                    <td className={`py-1 px-1 border-r border-slate-200 text-center font-semibold font-num text-slate-800 ${numFontCls}`}>
                       {r.naAwal !== null ? r.naAwal : "-"}
                     </td>
                     <td
-                      className={`py-1 px-1 border-r border-slate-200 text-center font-extrabold ${naColorCls} bg-emerald-50/40 ${
-                        isCompact ? "text-xs" : "text-[13px]"
+                      className={`py-1 px-1 border-r border-slate-200 text-center font-bold font-num ${naColorCls} bg-emerald-50/45 ${
+                        isCompact ? "text-[13px]" : "text-sm"
                       }`}
                     >
                       {r.naRdm !== null ? r.naRdm : "-"}
                     </td>
-                    <td className="py-1 px-1 border-r border-slate-200 text-center bg-emerald-50/40">
-                      <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-extrabold ${r.predInfo.badgeCls}`}>
+                    <td className="py-1 px-1 border-r border-slate-200 text-center bg-emerald-50/45">
+                      <span className={`inline-block px-1.5 py-0.5 rounded border text-[11px] font-bold ${r.predInfo.badgeCls}`}>
                         {r.predInfo.label}
                       </span>
                     </td>
@@ -1295,7 +1328,7 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                         onMouseDown={(e) => handleCellMouseDown(e, rIdx, smtLaluCol)}
                         onMouseEnter={() => handleCellMouseEnter(rIdx, smtLaluCol)}
                         onCommit={(raw) => onScoreChange(st.id, "smtLalu", 0, raw)}
-                        className={`w-full text-center font-semibold ${numFontCls} text-slate-700 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white outline-none bg-transparent`}
+                        className={`w-full text-center font-semibold font-num ${numFontCls} text-slate-900 py-0.5 rounded border border-transparent hover:border-slate-300 focus:border-emerald-600 focus:bg-white outline-none bg-transparent`}
                       />
                       {smtSel.isFillCorner && (
                         <div
@@ -1311,10 +1344,11 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onRemoveStudentRow(st.id)}
-                        className="text-slate-400 hover:text-rose-600 font-bold px-1.5 py-0.5 rounded transition"
+                        className="text-slate-400 hover:text-rose-600 p-1 rounded inline-flex items-center justify-center transition-colors"
                         title="Hapus siswa"
+                        aria-label={`Hapus ${st.name}`}
                       >
-                        ×
+                        <X className="w-3.5 h-3.5" strokeWidth={2} />
                       </button>
                     </td>
                   </tr>
@@ -1322,25 +1356,25 @@ export const GradesTable: React.FC<GradesTableProps> = ({
               })}
             </tbody>
             <tfoot id="gradesTableFoot">
-              <tr className={`bg-slate-100 border-t-2 border-slate-300 font-extrabold text-slate-800 ${numFontCls}`}>
-                <td colSpan={2} className="sticky-no bg-slate-100 py-2 px-3 border-r border-slate-300 text-right uppercase truncate">
-                  RATA-RATA ({classId})
+              <tr className={`bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-800 font-num ${numFontCls}`}>
+                <td colSpan={2} className="sticky-no bg-slate-100 py-2 px-3 border-r border-slate-300 text-right font-sans uppercase truncate">
+                  Rata-Rata ({classId})
                 </td>
                 {Array.from({ length: sumatifCount }, (_, c) => (
-                  <td key={c} className={`py-2 px-0.5 border-r border-slate-300 text-center font-extrabold text-slate-800 ${numFontCls}`}>
+                  <td key={c} className={`py-2 px-0.5 border-r border-slate-300 text-center font-bold text-slate-800 ${numFontCls}`}>
                     {calcColMean(rows.map((r) => r.effSumRow[c]))}
                   </td>
                 ))}
-                <td className="py-2 px-1 border-r border-slate-300 text-center bg-blue-100/70 text-blue-800">
+                <td className="py-2 px-1 border-r border-slate-300 text-center bg-slate-200/70 text-slate-900">
                   {calcColMean(rows.map((r) => r.avgSum))}
                 </td>
-                <td className="py-2 px-1 border-r border-slate-300 text-center bg-indigo-100/70 text-indigo-900">
+                <td className="py-2 px-1 border-r border-slate-300 text-center bg-slate-200/50 text-slate-900">
                   {calcColMean(rows.map((r) => r.effSas))}
                 </td>
                 <td className="py-2 px-1 border-r border-slate-300 text-center">
                   {calcColMean(rows.map((r) => r.naAwal))}
                 </td>
-                <td className="py-2 px-1 border-r border-slate-300 text-center bg-emerald-100/70 text-emerald-800">
+                <td className="py-2 px-1 border-r border-slate-300 text-center bg-emerald-100/70 text-emerald-900">
                   {calcColMean(rows.map((r) => r.naRdm))}
                 </td>
                 <td className="py-2 px-1 border-r border-slate-300 text-center bg-emerald-100/70 text-slate-400">-</td>

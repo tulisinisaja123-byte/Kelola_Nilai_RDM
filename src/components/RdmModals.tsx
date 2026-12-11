@@ -1,3 +1,31 @@
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  ArrowRightLeft,
+  BarChart3,
+  Calendar,
+  CheckCircle2,
+  ClipboardCheck,
+  Download,
+  FileEdit,
+  FileSpreadsheet,
+  FileText,
+  FolderUp,
+  GraduationCap,
+  Info,
+  Loader2,
+  Plus,
+  Printer,
+  RotateCcw,
+  Save,
+  SlidersHorizontal,
+  Smartphone,
+  Trash2,
+  Upload,
+  Users,
+  X,
+} from "lucide-react";
 import React, { useEffect, useState } from "react";
 import type {
   ClassRef,
@@ -7,7 +35,6 @@ import type {
   CustomDialogOptions,
   KatrolMode,
   RdmAppState,
-  SemesterArchiveItem,
   Student,
   StudentPromotionConfig,
   SubjectData,
@@ -19,6 +46,9 @@ import {
   fillRdmTemplate,
   printHtmlDocumentSafely,
 } from "../utils/exportHelpers";
+
+const inputCls =
+  "w-full border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 rounded-md px-3 py-2 text-[13px] font-medium bg-white text-slate-900 outline-none transition-colors";
 
 /* ==================== MODAL KATROL PER KOLOM ==================== */
 interface ColKatrolModalProps {
@@ -61,21 +91,38 @@ export const ColKatrolModal: React.FC<ColKatrolModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-4 space-y-3 text-xs">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900">Katrol Kolom {label}</h3>
-            <p className="text-[11px] text-blue-700 font-semibold">Berlaku khusus untuk kelas {classId}</p>
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden text-[13px]">
+        <div className="px-4 py-3.5 bg-[#0b1915] text-white flex items-center justify-between gap-3 border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white leading-tight truncate">
+                Katrol Kolom {label}
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Berlaku khusus kelas {classId}
+              </p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">
-            ×
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1.5 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
+          >
+            <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
-        <div className="space-y-2.5">
+
+        <div className="p-4 space-y-3.5">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Metode Katrol Kolom</label>
+            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+              Metode Katrol Kolom
+            </label>
             <select
               value={mode}
               onChange={(e) => {
@@ -88,7 +135,7 @@ export const ColKatrolModal: React.FC<ColKatrolModalProps> = ({
                   setMaxVal(95);
                 }
               }}
-              className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-slate-50"
+              className={`${inputCls} font-semibold`}
             >
               <option value="none">Murni (Tanpa Katrol Kolom)</option>
               <option value="floor">Angkat Nilai &lt; KKTP ke Batas Minimal</option>
@@ -96,11 +143,13 @@ export const ColKatrolModal: React.FC<ColKatrolModalProps> = ({
               <option value="boost">Tambah Poin Tetap (+Poin)</option>
             </select>
           </div>
-          <div className="space-y-2">
+
+          <div className="space-y-2.5">
             {mode === "floor" && (
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Batas Minimal Nilai (Default KKTP: {classSettings.kktp})
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Batas Minimal Nilai (Default KKTP:{" "}
+                  <span className="font-num">{classSettings.kktp}</span>)
                 </label>
                 <input
                   type="number"
@@ -108,68 +157,80 @@ export const ColKatrolModal: React.FC<ColKatrolModalProps> = ({
                   max={100}
                   value={minVal}
                   onChange={(e) => setMinVal(Number(e.target.value))}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold"
+                  className={`${inputCls} font-num font-bold`}
                 />
               </div>
             )}
             {mode === "linear" && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Target Minimal</label>
+                  <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                    Target Minimal
+                  </label>
                   <input
                     type="number"
                     min={0}
                     max={100}
                     value={minVal}
                     onChange={(e) => setMinVal(Number(e.target.value))}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold"
+                    className={`${inputCls} font-num font-bold`}
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Target Maksimal</label>
+                  <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                    Target Maksimal
+                  </label>
                   <input
                     type="number"
                     min={0}
                     max={100}
                     value={maxVal}
                     onChange={(e) => setMaxVal(Number(e.target.value))}
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold"
+                    className={`${inputCls} font-num font-bold`}
                   />
                 </div>
               </div>
             )}
             {mode === "boost" && (
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Tambah Poin (+)</label>
+                <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+                  Tambah Poin (+)
+                </label>
                 <input
                   type="number"
                   min={0}
                   max={50}
                   value={boostVal}
                   onChange={(e) => setBoostVal(Number(e.target.value))}
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold"
+                  className={`${inputCls} font-num font-bold`}
                 />
               </div>
             )}
-            {mode === "none" && <p className="text-slate-500 italic">Kolom menggunakan nilai asli tanpa katrol.</p>}
+            {mode === "none" && (
+              <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+                Kolom menggunakan nilai asli siswa tanpa penyesuaian katrol.
+              </p>
+            )}
           </div>
         </div>
-        <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
+
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               onSave(colKey, null);
               onClose();
             }}
-            className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold"
+            className="px-3 py-1.5 rounded-md bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
-            Reset Kolom
+            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.85} />
+            <span>Reset Kolom</span>
           </button>
-          <div className="flex gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+              className="px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors"
             >
               Batal
             </button>
@@ -183,7 +244,7 @@ export const ColKatrolModal: React.FC<ColKatrolModalProps> = ({
                 }
                 onClose();
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold"
+              className="px-4 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
             >
               Terapkan
             </button>
@@ -224,60 +285,109 @@ export const DistributionModal: React.FC<DistributionModalProps> = ({
 
   const minVal = validNas.length ? Math.min(...validNas) : "-";
   const maxVal = validNas.length ? Math.max(...validNas) : "-";
-  const avgVal = validNas.length ? (validNas.reduce((a, b) => a + b, 0) / validNas.length).toFixed(2) : "-";
+  const avgVal = validNas.length
+    ? (validNas.reduce((a, b) => a + b, 0) / validNas.length).toFixed(2)
+    : "-";
 
   return (
     <div
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-4 space-y-3 text-xs">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
-              Simulasi Distribusi &amp; Statistik Kelas <span>{classId}</span>
-            </h3>
-            <p className="text-[11px] text-slate-500">Ringkasan ketuntasan KKTP dan sebaran predikat RDM kelas aktif.</p>
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden text-[13px]">
+        <div className="px-4 py-3.5 bg-[#0b1915] text-white flex items-center justify-between gap-3 border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <BarChart3 className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white leading-tight truncate">
+                Statistik &amp; Distribusi Kelas {classId}
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Ketuntasan KKTP dan sebaran predikat RDM kelas aktif
+              </p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">
-            ×
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1.5 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
+          >
+            <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div className="text-[10px] text-slate-500 font-bold uppercase">Rata-Rata NA</div>
-              <div className="text-base font-extrabold text-slate-900 mt-0.5">{avgVal}</div>
+
+        <div className="p-4 space-y-3.5">
+          {/* Hairline 3-col KPI strip */}
+          <div className="grid grid-cols-3 border border-slate-200 rounded-lg divide-x divide-slate-200 bg-white">
+            <div className="p-3 text-center">
+              <div className="text-xs font-semibold text-slate-600">Rata-Rata NA</div>
+              <div className="text-xl font-bold font-num text-slate-900 mt-1">{avgVal}</div>
             </div>
-            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div className="text-[10px] text-emerald-700 font-bold uppercase">Tertinggi</div>
-              <div className="text-base font-extrabold text-emerald-800 mt-0.5">{maxVal}</div>
+            <div className="p-3 text-center">
+              <div className="text-xs font-semibold text-emerald-800">Tertinggi</div>
+              <div className="text-xl font-bold font-num text-emerald-700 mt-1">{maxVal}</div>
             </div>
-            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-              <div className="text-[10px] text-amber-700 font-bold uppercase">Terendah</div>
-              <div className="text-base font-extrabold text-amber-800 mt-0.5">{minVal}</div>
+            <div className="p-3 text-center">
+              <div className="text-xs font-semibold text-amber-800">Terendah</div>
+              <div className="text-xl font-bold font-num text-amber-700 mt-1">{minVal}</div>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between">
+
+          {/* Ketuntasan KKTP row */}
+          <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="font-bold text-blue-950">Ketuntasan KKTP ({kktp})</div>
-              <div className="text-[11px] text-slate-600">Total {total} siswa di kelas {classId}</div>
+              <div className="text-xs font-bold text-slate-900">
+                Ketuntasan KKTP (<span className="font-num">{kktp}</span>)
+              </div>
+              <div className="text-xs text-slate-600 mt-0.5">
+                Total <span className="font-num font-semibold text-slate-800">{total}</span> siswa
+                di kelas {classId}
+              </div>
             </div>
-            <div className="text-right font-extrabold">
-              <span className="text-emerald-700">{tuntas} Tuntas</span> • <span className="text-rose-600">{belum} Belum</span>
+            <div className="text-xs font-bold font-num flex items-center gap-2">
+              <span className="text-emerald-700">{tuntas} Tuntas</span>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span className="text-rose-700">{belum} Belum</span>
             </div>
           </div>
-          <div className="grid grid-cols-4 gap-2 text-center">
-            <div className="p-2 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold">SB: {countSB}</div>
-            <div className="p-2 rounded-lg bg-sky-100 text-sky-900 font-extrabold">B: {countB}</div>
-            <div className="p-2 rounded-lg bg-amber-100 text-amber-900 font-extrabold">CB: {countCB}</div>
-            <div className="p-2 rounded-lg bg-rose-100 text-rose-900 font-extrabold">BT: {countBT}</div>
+
+          {/* 4-col Predikat strip */}
+          <div>
+            <div className="text-xs font-semibold text-slate-700 mb-1.5">Sebaran Predikat RDM</div>
+            <div className="grid grid-cols-4 border border-slate-200 rounded-lg divide-x divide-slate-200 bg-white text-center">
+              <div className="py-2.5 px-2 border-t-2 border-t-emerald-600">
+                <div className="text-xs font-bold text-emerald-800">SB</div>
+                <div className="text-base font-bold font-num text-slate-900 mt-0.5">{countSB}</div>
+              </div>
+              <div className="py-2.5 px-2 border-t-2 border-t-sky-600">
+                <div className="text-xs font-bold text-sky-800">B</div>
+                <div className="text-base font-bold font-num text-slate-900 mt-0.5">{countB}</div>
+              </div>
+              <div className="py-2.5 px-2 border-t-2 border-t-amber-500">
+                <div className="text-xs font-bold text-amber-800">CB</div>
+                <div className="text-base font-bold font-num text-slate-900 mt-0.5">{countCB}</div>
+              </div>
+              <div className="py-2.5 px-2 border-t-2 border-t-rose-600">
+                <div className="text-xs font-bold text-rose-800">BT</div>
+                <div className="text-base font-bold font-num text-slate-900 mt-0.5">{countBT}</div>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex justify-end pt-2 border-t border-slate-100">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 rounded-lg bg-slate-900 text-white font-bold">
+
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+          >
             Tutup
           </button>
         </div>
@@ -362,66 +472,85 @@ export const StudentsModal: React.FC<StudentsModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-4 sm:p-5 space-y-3 text-xs max-h-[92vh] flex flex-col">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 shrink-0">
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
-              Kelola Siswa Kelas <span>{classId}</span> ({students.length} siswa)
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Ubah daftar nama atau pindahkan siswa ke kelas lain di sekolah ini.
-            </p>
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden text-[13px]">
+        <div className="px-4 sm:px-5 py-3.5 bg-[#0b1915] text-white flex items-center justify-between gap-3 shrink-0 border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white leading-tight truncate">
+                Kelola Siswa Kelas {classId} (
+                <span className="font-num">{students.length}</span> siswa)
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Ubah daftar nama atau pindahkan siswa ke kelas lain di sekolah ini
+              </p>
+            </div>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">
-            ×
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1.5 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
+          >
+            <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+        {/* Underline Tabs */}
+        <div className="px-4 sm:px-5 border-b border-slate-200 flex items-center gap-1 bg-slate-50/70 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab("edit")}
-            className={`flex-1 py-1.5 px-3 rounded-lg font-bold transition ${
+            className={`px-3 py-2.5 text-xs font-semibold border-b-2 inline-flex items-center gap-1.5 transition-colors ${
               activeTab === "edit"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "border-emerald-700 text-emerald-800"
+                : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >
-            📝 Edit Daftar Nama (Teks)
+            <FileEdit className="w-3.5 h-3.5" strokeWidth={1.85} />
+            <span>Edit Daftar Nama (Teks)</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("move")}
-            className={`flex-1 py-1.5 px-3 rounded-lg font-bold transition ${
+            className={`px-3 py-2.5 text-xs font-semibold border-b-2 inline-flex items-center gap-1.5 transition-colors ${
               activeTab === "move"
-                ? "bg-white text-blue-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "border-emerald-700 text-emerald-800"
+                : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >
-            🔀 Pindah Kelas Siswa
+            <ArrowRightLeft className="w-3.5 h-3.5" strokeWidth={1.85} />
+            <span>Pindah Kelas Siswa</span>
           </button>
         </div>
 
         {activeTab === "edit" ? (
           <>
-            <textarea
-              rows={11}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Satu nama siswa per baris..."
-              className="w-full border border-slate-300 rounded-lg p-2.5 font-semibold uppercase bg-slate-50 focus:bg-white outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <div className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-              💡 Untuk <strong>kenaikan tingkat massal</strong> saat ganti tahun ajaran (misal X → XI → XII), buka tombol{" "}
-              <strong>📅 Arsip Smt → Buat Semester / Tahun Ajaran Baru</strong>.
+            <div className="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1">
+              <textarea
+                rows={11}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Satu nama siswa per baris..."
+                className="w-full border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 rounded-md p-3 text-[13px] leading-relaxed font-semibold uppercase text-slate-900 bg-white outline-none transition-colors"
+              />
+              <div className="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-3 py-2 leading-relaxed">
+                <Info className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" strokeWidth={1.85} />
+                <span>
+                  Untuk <strong>kenaikan tingkat massal</strong> saat ganti tahun ajaran (misal X → XI → XII), buka menu{" "}
+                  <strong>Arsip Smt → Buat Semester / Tahun Ajaran Baru</strong>.
+                </span>
+              </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                className="px-3.5 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors"
               >
                 Batal
               </button>
@@ -435,149 +564,157 @@ export const StudentsModal: React.FC<StudentsModalProps> = ({
                   onSave(lines);
                   onClose();
                 }}
-                className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold"
+                className="px-4 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
               >
                 Simpan Daftar Siswa
               </button>
             </div>
           </>
         ) : (
-          <div className="space-y-3 overflow-y-auto pr-0.5">
-            {students.length === 0 ? (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-slate-500 italic">
-                Belum ada siswa di kelas {classId} untuk dipindahkan.
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-blue-50/70 border border-blue-200 rounded-xl p-2.5">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-700 mb-0.5">
-                      Pindahkan Siswa Terpilih ke Kelas:
-                    </label>
-                    <select
-                      value={targetClassId}
-                      onChange={(e) => setTargetClassId(e.target.value)}
-                      className="w-full border border-blue-300 rounded-lg px-2 py-1.5 font-bold bg-white"
-                    >
-                      {otherClasses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                      <option value="__NEW__">+ Buat Kelas Baru...</option>
-                    </select>
-                  </div>
-                  {targetClassId === "__NEW__" ? (
+          <>
+            <div className="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1">
+              {students.length === 0 ? (
+                <div className="p-6 bg-slate-50 border border-slate-200 rounded-lg text-center text-xs text-slate-600">
+                  Belum ada siswa di kelas {classId} untuk dipindahkan.
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border border-slate-200 bg-slate-50/70 rounded-lg p-3">
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-700 mb-0.5">
-                        Nama Kelas Baru
+                      <label className="block text-xs font-semibold text-slate-800 mb-1">
+                        Pindahkan Siswa Terpilih ke Kelas:
                       </label>
-                      <input
-                        type="text"
-                        value={newClassName}
-                        onChange={(e) => setNewClassName(e.target.value)}
-                        placeholder="Contoh: XI-3"
-                        className="w-full border border-blue-300 rounded-lg px-2.5 py-1.5 font-bold uppercase bg-white"
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex items-end pb-1">
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={carryScores}
-                          onChange={(e) => setCarryScores(e.target.checked)}
-                          className="rounded border-blue-400 text-blue-600 w-4 h-4"
-                        />
-                        <span className="text-[11px] font-semibold text-slate-700">
-                          Bawa serta nilai yang sudah terisi
-                        </span>
-                      </label>
-                    </div>
-                  )}
-                </div>
-
-                {targetClassId === "__NEW__" && (
-                  <label className="flex items-center gap-2 cursor-pointer select-none px-1">
-                    <input
-                      type="checkbox"
-                      checked={carryScores}
-                      onChange={(e) => setCarryScores(e.target.checked)}
-                      className="rounded border-blue-400 text-blue-600 w-4 h-4"
-                    />
-                    <span className="text-[11px] font-semibold text-slate-700">
-                      Bawa serta nilai yang sudah terisi ke kelas baru
-                    </span>
-                  </label>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nama siswa..."
-                    className="flex-1 min-w-[160px] border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] bg-white"
-                  />
-                  <div className="flex items-center gap-2 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedIds(filteredStudents.map((s) => s.id))}
-                      className="font-bold text-blue-600 hover:underline"
-                    >
-                      Pilih Semua
-                    </button>
-                    <span className="text-slate-300">|</span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedIds([])}
-                      className="font-semibold text-slate-600 hover:underline"
-                    >
-                      Kosongkan
-                    </button>
-                  </div>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl bg-slate-50 max-h-56 overflow-y-auto divide-y divide-slate-200">
-                  {filteredStudents.map((st, idx) => {
-                    const checked = selectedIds.includes(st.id);
-                    return (
-                      <label
-                        key={st.id}
-                        className={`flex items-center gap-2.5 px-3 py-1.5 cursor-pointer select-none transition ${
-                          checked ? "bg-blue-50" : "hover:bg-white"
-                        }`}
+                      <select
+                        value={targetClassId}
+                        onChange={(e) => setTargetClassId(e.target.value)}
+                        className={`${inputCls} font-semibold`}
                       >
+                        {otherClasses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                        <option value="__NEW__">+ Buat Kelas Baru...</option>
+                      </select>
+                    </div>
+                    {targetClassId === "__NEW__" ? (
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-800 mb-1">
+                          Nama Kelas Baru
+                        </label>
                         <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedIds((prev) => (prev.includes(st.id) ? prev : [...prev, st.id]));
-                            } else {
-                              setSelectedIds((prev) => prev.filter((id) => id !== st.id));
-                            }
-                          }}
-                          className="rounded border-slate-300 text-blue-600"
+                          type="text"
+                          value={newClassName}
+                          onChange={(e) => setNewClassName(e.target.value)}
+                          placeholder="Contoh: XI-3"
+                          className={`${inputCls} font-bold uppercase`}
                         />
-                        <span className="text-[10px] font-bold text-slate-400 w-5">{idx + 1}.</span>
-                        <span className="font-semibold text-slate-800 flex-1">{st.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+                      </div>
+                    ) : (
+                      <div className="flex items-end pb-1.5">
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={carryScores}
+                            onChange={(e) => setCarryScores(e.target.checked)}
+                            className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 w-4 h-4"
+                          />
+                          <span className="text-xs font-medium text-slate-800">
+                            Bawa serta nilai yang sudah terisi
+                          </span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] font-semibold text-slate-500">
-                {selectedIds.length} siswa dipilih
+                  {targetClassId === "__NEW__" && (
+                    <label className="flex items-center gap-2 cursor-pointer select-none px-1">
+                      <input
+                        type="checkbox"
+                        checked={carryScores}
+                        onChange={(e) => setCarryScores(e.target.checked)}
+                        className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 w-4 h-4"
+                      />
+                      <span className="text-xs font-medium text-slate-800">
+                        Bawa serta nilai yang sudah terisi ke kelas baru
+                      </span>
+                    </label>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari nama siswa..."
+                      className="flex-1 min-w-[180px] border border-slate-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-600/20 rounded-md px-3 py-1.5 text-[13px] text-slate-900 bg-white outline-none"
+                    />
+                    <div className="flex items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedIds(filteredStudents.map((s) => s.id))}
+                        className="font-semibold text-emerald-700 hover:underline"
+                      >
+                        Pilih Semua
+                      </button>
+                      <span className="text-slate-300">|</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedIds([])}
+                        className="font-medium text-slate-700 hover:underline"
+                      >
+                        Kosongkan
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="border border-slate-200 rounded-lg bg-white max-h-56 overflow-y-auto divide-y divide-slate-200">
+                    {filteredStudents.map((st, idx) => {
+                      const checked = selectedIds.includes(st.id);
+                      return (
+                        <label
+                          key={st.id}
+                          className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer select-none transition-colors ${
+                            checked ? "bg-emerald-50/70" : "hover:bg-slate-50"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedIds((prev) =>
+                                  prev.includes(st.id) ? prev : [...prev, st.id],
+                                );
+                              } else {
+                                setSelectedIds((prev) => prev.filter((id) => id !== st.id));
+                              }
+                            }}
+                            className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                          />
+                          <span className="text-xs font-num font-semibold text-slate-500 w-6">
+                            {idx + 1}.
+                          </span>
+                          <span className="font-semibold text-slate-900 flex-1 text-[13px]">
+                            {st.name}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <span className="text-xs font-semibold text-slate-700">
+                <span className="font-num">{selectedIds.length}</span> siswa dipilih
               </span>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                  className="px-3.5 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors"
                 >
                   Tutup
                 </button>
@@ -585,14 +722,16 @@ export const StudentsModal: React.FC<StudentsModalProps> = ({
                   type="button"
                   disabled={selectedIds.length === 0}
                   onClick={handleConfirmMove}
-                  className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold transition"
+                  className="px-4 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors"
                 >
                   Pindahkan {selectedIds.length > 0 ? `(${selectedIds.length})` : ""} ke{" "}
-                  {targetClassId === "__NEW__" ? newClassName.trim().toUpperCase() || "Kelas Baru" : targetClassId}
+                  {targetClassId === "__NEW__"
+                    ? newClassName.trim().toUpperCase() || "Kelas Baru"
+                    : targetClassId}
                 </button>
               </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>
@@ -642,89 +781,110 @@ export const CustomDialogModal: React.FC<CustomDialogModalProps> = ({ dialog, on
       onClick={(e) => {
         if (e.target === e.currentTarget) handleCancel();
       }}
-      className="fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-[60] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-4 space-y-3 text-xs">
-        <h3 className="text-sm font-extrabold text-slate-900">{dialog.title}</h3>
-        <p className="text-slate-600 leading-relaxed whitespace-pre-line">{dialog.message}</p>
-
-        {isInput && (
-          <input
-            type="text"
-            autoFocus
-            value={inputValue}
-            placeholder={dialog.placeholder || ""}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleOk();
-              if (e.key === "Escape") handleCancel();
-            }}
-            className="w-full border border-slate-300 rounded-lg px-3 py-1.5 font-bold bg-slate-50 focus:bg-white outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        )}
-
-        {isChecklist && dialog.classOptions && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>Pilih kelas tujuan penyalinan:</span>
-              <div className="space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setCheckedIds(dialog.classOptions!.map((o) => o.id))}
-                  className="font-bold text-blue-600 hover:underline"
-                >
-                  Semua
-                </button>
-                <span>|</span>
-                <button
-                  type="button"
-                  onClick={() => setCheckedIds([])}
-                  className="font-semibold text-slate-600 hover:underline"
-                >
-                  Kosongkan
-                </button>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
-              {dialog.classOptions.map((opt) => {
-                const isChecked = checkedIds.includes(opt.id);
-                return (
-                  <label
-                    key={opt.id}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-blue-400 cursor-pointer select-none"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setCheckedIds((prev) => (prev.includes(opt.id) ? prev : [...prev, opt.id]));
-                        } else {
-                          setCheckedIds((prev) => prev.filter((id) => id !== opt.id));
-                        }
-                      }}
-                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="font-bold text-slate-800">{opt.name}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="flex justify-end gap-2 pt-2">
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden text-[13px]">
+        <div className="px-4 py-3 bg-[#0b1915] text-white flex items-center justify-between gap-2 border-b border-emerald-900/50">
+          <h3 className="text-sm font-bold text-white truncate">{dialog.title}</h3>
           <button
             type="button"
             onClick={handleCancel}
-            className="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
+          >
+            <X className="w-4 h-4" strokeWidth={2} />
+          </button>
+        </div>
+
+        <div className="p-4 space-y-3">
+          <p className="text-[13px] text-slate-700 leading-relaxed whitespace-pre-line">
+            {dialog.message}
+          </p>
+
+          {isInput && (
+            <input
+              type="text"
+              autoFocus
+              value={inputValue}
+              placeholder={dialog.placeholder || ""}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleOk();
+                if (e.key === "Escape") handleCancel();
+              }}
+              className={`${inputCls} font-semibold`}
+            />
+          )}
+
+          {isChecklist && dialog.classOptions && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-slate-700">
+                <span className="font-semibold">Pilih kelas tujuan penyalinan:</span>
+                <div className="space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => setCheckedIds(dialog.classOptions!.map((o) => o.id))}
+                    className="font-semibold text-emerald-700 hover:underline"
+                  >
+                    Semua
+                  </button>
+                  <span className="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    onClick={() => setCheckedIds([])}
+                    className="font-medium text-slate-600 hover:underline"
+                  >
+                    Kosongkan
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                {dialog.classOptions.map((opt) => {
+                  const isChecked = checkedIds.includes(opt.id);
+                  return (
+                    <label
+                      key={opt.id}
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-md border cursor-pointer select-none transition-colors ${
+                        isChecked
+                          ? "bg-emerald-50 border-emerald-400 text-emerald-950"
+                          : "bg-white border-slate-200 hover:border-emerald-300 text-slate-800"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setCheckedIds((prev) =>
+                              prev.includes(opt.id) ? prev : [...prev, opt.id],
+                            );
+                          } else {
+                            setCheckedIds((prev) => prev.filter((id) => id !== opt.id));
+                          }
+                        }}
+                        className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                      />
+                      <span className="text-xs font-bold">{opt.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="px-3.5 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={handleOk}
-            className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold"
+            className="px-4 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
           >
             {dialog.confirmText || "OK"}
           </button>
@@ -764,87 +924,102 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   return (
     <div
       id="printPreviewModal"
-      className="fixed inset-0 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center z-[65] p-3 no-print"
+      className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center z-[65] p-3 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-bold">
-              Pratinjau Siap Cetak — <span className="text-emerald-300">{activeClassId}</span>
-            </h3>
-            <p className="text-[11px] text-slate-300">
-              Atur Titimangsa &amp; Penandatangan di bawah ini, lalu cetak atau unduh versi Word (.doc).
-            </p>
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="px-4 py-3 bg-[#0b1915] text-white flex flex-wrap items-center justify-between gap-3 border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <Printer className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white leading-tight truncate">
+                Pratinjau Siap Cetak — <span className="text-emerald-300">{activeClassId}</span>
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Atur titimangsa dan penandatangan sebelum mencetak atau mengunduh versi Word (.doc)
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onDownloadWord}
-              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer transition"
+              className="px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              📄 Unduh Word (.doc)
+              <FileText className="w-3.5 h-3.5 text-emerald-300" strokeWidth={1.85} />
+              <span>Unduh Word (.doc)</span>
             </button>
             <button
               type="button"
               onClick={() => printHtmlDocumentSafely(fullDocHtml)}
-              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer transition"
+              className="px-3.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              🖨️ Cetak Halaman
+              <Printer className="w-3.5 h-3.5" strokeWidth={1.85} />
+              <span>Cetak Halaman</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold cursor-pointer transition"
+              className="px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold cursor-pointer transition-colors"
             >
               Tutup
             </button>
           </div>
         </div>
 
-        <div className="px-4 py-2.5 bg-slate-100 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+        <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Titimangsa</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Titimangsa</label>
             <input
               type="text"
               value={state.titimangsa || getDefaultTitimangsa(state.schoolName)}
               onChange={(e) => onUpdateMetaField("titimangsa", e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-medium"
+              className="w-full border border-slate-300 focus:border-emerald-700 rounded-md px-2.5 py-1.5 text-[13px] bg-white font-medium text-slate-900 outline-none"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Kepala Sekolah / Madrasah</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Kepala Sekolah / Madrasah
+            </label>
             <input
               type="text"
               value={state.principalName || ""}
               onChange={(e) => onUpdateMetaField("principalName", e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-medium"
+              className="w-full border border-slate-300 focus:border-emerald-700 rounded-md px-2.5 py-1.5 text-[13px] bg-white font-medium text-slate-900 outline-none"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">NIP / NBM Kepala</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              NIP / NBM Kepala
+            </label>
             <input
               type="text"
               value={state.principalNip || ""}
               onChange={(e) => onUpdateMetaField("principalNip", e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-medium"
+              className="w-full border border-slate-300 focus:border-emerald-700 rounded-md px-2.5 py-1.5 text-[13px] font-num bg-white font-medium text-slate-900 outline-none"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Guru Mata Pelajaran</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Guru Mata Pelajaran
+            </label>
             <input
               type="text"
               value={activeSubject.teacherName || ""}
               onChange={(e) => onUpdateSubjectMetaField("teacherName", e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-medium"
+              className="w-full border border-slate-300 focus:border-emerald-700 rounded-md px-2.5 py-1.5 text-[13px] bg-white font-medium text-slate-900 outline-none"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-0.5">NIP / NBM Guru</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              NIP / NBM Guru
+            </label>
             <input
               type="text"
               value={activeSubject.teacherNip || ""}
               onChange={(e) => onUpdateSubjectMetaField("teacherNip", e.target.value)}
-              className="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-medium"
+              className="w-full border border-slate-300 focus:border-emerald-700 rounded-md px-2.5 py-1.5 text-[13px] font-num bg-white font-medium text-slate-900 outline-none"
             />
           </div>
         </div>
@@ -881,62 +1056,96 @@ export const PindahPerangkatModal: React.FC<PindahPerangkatModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 no-print"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs no-print"
     >
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-slate-900">📱 Pindah Perangkat</h3>
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden text-[13px]">
+        <div className="px-4 py-3.5 bg-[#0b1915] text-white flex items-center justify-between gap-3 border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <Smartphone className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white leading-tight truncate">
+                Pindah Perangkat (Cadangan JSON)
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Pindahkan seluruh data nilai ke laptop atau HP lain
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-800 font-bold text-lg leading-none"
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1.5 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
           >
-            ×
+            <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
-        <p className="text-[12px] text-slate-600 leading-relaxed">
-          Data nilai tersimpan di browser perangkat ini, bukan di dalam file HTML. Supaya data ikut pindah ke laptop / HP lain, pakai file Cadangan (JSON) — 2 langkah ini:
-        </p>
-        <div className="space-y-2 text-[12px] leading-relaxed">
-          <div className="border border-violet-200 bg-violet-50 rounded-lg p-2.5">
-            <p className="font-bold text-violet-900">Langkah 1 — Di perangkat LAMA (yang ada datanya)</p>
-            <p className="text-slate-700">
-              Klik tombol di bawah, file <b>Backup_Nilai_RDM_*.json</b> akan terunduh. Kirim file itu ke perangkat baru (WA / flashdisk / email / Google Drive).
-            </p>
-            <button
-              type="button"
-              onClick={onExportBackup}
-              className="mt-1.5 bg-violet-600 hover:bg-violet-500 text-white font-bold px-3 py-1.5 rounded-lg text-[12px]"
-            >
-              📥 Unduh Data (File Cadangan JSON)
-            </button>
+
+        <div className="p-4 space-y-3.5">
+          <p className="text-[13px] text-slate-700 leading-relaxed">
+            Data nilai tersimpan di browser perangkat ini, bukan di dalam file HTML. Supaya data ikut
+            pindah ke perangkat lain, gunakan file Cadangan JSON melalui 2 langkah berikut:
+          </p>
+
+          <div className="border border-slate-200 rounded-lg divide-y divide-slate-200 bg-white">
+            <div className="p-3.5 space-y-2">
+              <div className="text-xs font-bold text-slate-900">
+                <span className="font-num text-emerald-700 mr-1.5">01.</span>
+                Di Perangkat Lama (yang berisi data)
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                Unduh file{" "}
+                <strong className="font-semibold text-slate-900">
+                  Backup_Nilai_RDM_*.json
+                </strong>
+                , lalu kirim ke perangkat baru melalui WhatsApp, flashdisk, email, atau Google Drive.
+              </p>
+              <button
+                type="button"
+                onClick={onExportBackup}
+                className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold px-3.5 py-2 rounded-md text-xs transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
+                <span>Unduh File Cadangan (.json)</span>
+              </button>
+            </div>
+
+            <div className="p-3.5 space-y-2">
+              <div className="text-xs font-bold text-slate-900">
+                <span className="font-num text-emerald-700 mr-1.5">02.</span>
+                Di Perangkat Baru
+              </div>
+              <p className="text-xs text-slate-700 leading-relaxed">
+                Buka aplikasi ini di perangkat baru, buka menu ini lagi, lalu pilih file Cadangan
+                JSON tadi agar seluruh nilai, siswa, TP, dan pengaturan kelas langsung termuat.
+              </p>
+              <label className="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3.5 py-2 rounded-md text-xs cursor-pointer transition-colors">
+                <FolderUp className="w-3.5 h-3.5" strokeWidth={1.85} />
+                <span>Pilih File Cadangan JSON</span>
+                <input
+                  type="file"
+                  accept=".json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      onImportJsonFile(file);
+                      onClose();
+                    }
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </div>
           </div>
-          <div className="border border-emerald-200 bg-emerald-50 rounded-lg p-2.5">
-            <p className="font-bold text-emerald-900">Langkah 2 — Di perangkat BARU</p>
-            <p className="text-slate-700">
-              Buka file HTML ini di perangkat baru, buka menu ini lagi, lalu pilih file Cadangan JSON tadi. Semua data — nilai, siswa, TP, pengaturan kelas — langsung pindah.
-            </p>
-            <label className="inline-block mt-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg text-[12px] cursor-pointer">
-              📂 Pilih File Cadangan JSON dari Perangkat Lain
-              <input
-                type="file"
-                accept=".json"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    onImportJsonFile(file);
-                    onClose();
-                  }
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </div>
+
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Catatan: file aplikasi HTML sama di semua perangkat — yang perlu dipindahkan hanya file{" "}
+            <strong className="font-semibold text-slate-800">Backup_Nilai_RDM_*.json</strong>.
+          </p>
         </div>
-        <p className="text-[11px] text-slate-500">
-          Catatan: file HTML-nya sama di semua perangkat — yang pindah hanya file Cadangan JSON-nya. Jangan kirim file HTML-nya saja, karena datanya tidak ada di dalam file HTML.
-        </p>
       </div>
     </div>
   );
@@ -1015,63 +1224,112 @@ export const RdmTemplateFillModal: React.FC<RdmTemplateFillModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 no-print"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs no-print"
     >
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-4 space-y-3 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-slate-900">📋 Isi Template Resmi RDM</h3>
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden text-[13px]">
+        <div className="px-4 py-3.5 bg-[#0b1915] text-white flex items-center justify-between gap-3 shrink-0 border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <ClipboardCheck className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white leading-tight truncate">
+                Isi Template Resmi RDM (.xlsx)
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Target: {subjectName} · Kelas {classId}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-800 font-bold text-lg leading-none"
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1.5 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
           >
-            ×
+            <X className="w-4 h-4" strokeWidth={2} />
           </button>
         </div>
-        <p className="text-[12px] text-slate-600 leading-relaxed">
-          Unggah template <b>kosong</b> (Nilai Sumatif atau SAS) yang Anda unduh langsung dari aplikasi RDM. Aplikasi ini akan mengisi nilai, materi, dan KKTP ke dalam template itu —{" "}
-          <b>tanpa mengubah struktur template sama sekali</b> (proteksi sheet, validasi angka, dan tata letak asli tetap utuh). Hasilnya siap diunggah kembali ke RDM.
-        </p>
-        <div className="text-[12px] font-bold text-blue-900 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5">
-          Target pengisian: {subjectName} — Kelas {classId}
-        </div>
-        <div className="border border-amber-300 bg-amber-50 rounded-lg p-3 space-y-2">
-          <label className="block w-full text-center bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-2 rounded-lg text-[12px] cursor-pointer">
-            📂 Pilih File Template RDM (.xlsx)
-            <input type="file" accept=".xlsx" className="hidden" onChange={handleFile} />
-          </label>
-          <p className="text-[10px] text-amber-800">
-            Cocokkan nama siswa dilakukan berdasarkan <b>Nama</b> (karena aplikasi ini belum menyimpan NISN). Pastikan nama siswa di aplikasi sama persis ejaannya dengan yang di template RDM.
+
+        <div className="p-4 space-y-3.5 overflow-y-auto flex-1">
+          <p className="text-[13px] text-slate-700 leading-relaxed">
+            Unggah template <strong className="text-slate-900">kosong</strong> (Nilai Sumatif atau
+            SAS) yang Anda unduh langsung dari aplikasi RDM. Aplikasi ini akan mengisi nilai,
+            materi, dan KKTP ke dalam template tersebut{" "}
+            <strong className="text-slate-900">tanpa mengubah struktur aslinya</strong> (proteksi
+            sheet, validasi angka, dan tata letak tetap utuh).
           </p>
-        </div>
-        <div className="text-[12px] leading-relaxed">
-          {status.kind === "loading" && <p className="text-slate-500">⏳ Memproses...</p>}
-          {status.kind === "error" && (
-            <p className="text-rose-700 font-bold">❌ Gagal memproses file: {status.message}</p>
-          )}
-          {status.kind === "success" && (
-            <div>
-              <p className="font-bold text-emerald-700">
-                ✅ Berhasil! File terisi sudah terunduh ({status.filename}).
-              </p>
-              <p className="mt-1">
-                Jenis template: <b>{status.templateType === "sumatif" ? "Nilai Sumatif" : "SAS"}</b> • Siswa cocok:{" "}
-                <b>{status.matched.length}</b>
-              </p>
-              {status.unmatched.length > 0 && (
-                <div className="mt-1 text-rose-700">
-                  <p className="font-bold">
-                    ⚠️ {status.unmatched.length} nama di template TIDAK ditemukan di aplikasi (nilainya dikosongkan — periksa ejaan nama di kedua tempat):
+
+          <div className="border border-dashed border-emerald-400 bg-slate-50/70 rounded-lg p-4 space-y-2.5">
+            <label className="w-full inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-4 py-2.5 rounded-md text-xs cursor-pointer transition-colors">
+              <Upload className="w-4 h-4" strokeWidth={1.85} />
+              <span>Pilih File Template RDM (.xlsx)</span>
+              <input type="file" accept=".xlsx" className="hidden" onChange={handleFile} />
+            </label>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Pencocokan siswa dilakukan berdasarkan <strong className="text-slate-900">Nama</strong>
+              . Pastikan ejaan nama siswa di aplikasi sama dengan ejaan di template RDM.
+            </p>
+          </div>
+
+          {status.kind !== "idle" && (
+            <div className="border-t border-slate-200 pt-3 text-[13px] leading-relaxed">
+              {status.kind === "loading" && (
+                <div className="flex items-center gap-2 text-slate-700 font-medium">
+                  <Loader2 className="w-4 h-4 animate-spin text-emerald-700" strokeWidth={2} />
+                  <span>Sedang memproses template RDM...</span>
+                </div>
+              )}
+              {status.kind === "error" && (
+                <div className="flex items-start gap-2 text-rose-700 font-semibold">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
+                  <span>Gagal memproses file: {status.message}</span>
+                </div>
+              )}
+              {status.kind === "success" && (
+                <div className="space-y-2">
+                  <div className="flex items-start gap-2 font-bold text-emerald-800">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" strokeWidth={2} />
+                    <span>File terisi berhasil diunduh ({status.filename}).</span>
+                  </div>
+                  <p className="text-xs text-slate-700">
+                    Jenis template:{" "}
+                    <strong className="text-slate-900">
+                      {status.templateType === "sumatif" ? "Nilai Sumatif" : "SAS"}
+                    </strong>{" "}
+                    · Siswa cocok:{" "}
+                    <strong className="font-num text-slate-900">{status.matched.length}</strong>
                   </p>
-                  <ul className="list-disc pl-5">
-                    {status.unmatched.map((n, i) => (
-                      <li key={i}>{n}</li>
-                    ))}
-                  </ul>
+                  {status.unmatched.length > 0 && (
+                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-md text-rose-800 space-y-1">
+                      <div className="flex items-start gap-1.5 text-xs font-bold">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
+                        <span>
+                          {status.unmatched.length} nama di template tidak ditemukan di aplikasi
+                          (nilainya dikosongkan — periksa ejaan nama):
+                        </span>
+                      </div>
+                      <ul className="list-disc pl-6 text-xs space-y-0.5">
+                        {status.unmatched.map((n, i) => (
+                          <li key={i}>{n}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           )}
+        </div>
+
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+          >
+            Tutup
+          </button>
         </div>
       </div>
     </div>
@@ -1098,7 +1356,9 @@ export const ImportDataModal: React.FC<ImportDataModalProps> = ({
   onImportSpreadsheet,
   onImportJsonFile,
 }) => {
-  const [importMode, setImportMode] = useState<"match_or_replace" | "replace_students">("match_or_replace");
+  const [importMode, setImportMode] = useState<"match_or_replace" | "replace_students">(
+    "match_or_replace",
+  );
 
   if (!open) return null;
 
@@ -1120,83 +1380,109 @@ export const ImportDataModal: React.FC<ImportDataModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-4 space-y-3 text-xs">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900">
-              Impor Data &amp; Unduh Template (<span className="text-blue-700">{classId}</span>)
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Unduh template Excel/CSV siap isi atau unggah file nilai maupun cadangan JSON.
-            </p>
-          </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">
-            ×
-          </button>
-        </div>
-
-        <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2">
-          <div className="font-bold text-emerald-900 text-[11px] uppercase">
-            1. Unduh Template Siap Isi (Otomatis Memuat Nama Siswa Kelas Aktif)
-          </div>
-          <p className="text-[11px] text-slate-600">
-            Gunakan template di bawah ini agar urutan kolom (Nama Siswa, Sumatif 1..N, SAS, Nilai Smt Lalu) langsung sesuai saat diimpor kembali.
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onDownloadTemplateExcel}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs transition"
-            >
-              <span>📥</span> Template Excel (.xlsx)
-            </button>
-            <button
-              type="button"
-              onClick={onDownloadTemplateCsv}
-              className="bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition"
-            >
-              <span>📄</span> Template CSV (.csv)
-            </button>
-          </div>
-        </div>
-
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
-          <div className="font-bold text-slate-800 text-[11px] uppercase">2. Pilih File untuk Diimpor</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Mode Impor Excel / CSV</label>
-              <select
-                value={importMode}
-                onChange={(e) => setImportMode(e.target.value as "match_or_replace" | "replace_students")}
-                className="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white"
-              >
-                <option value="match_or_replace">Cocokkan Nama / Urutan Baris</option>
-                <option value="replace_students">Ganti Daftar Siswa &amp; Nilai Kelas Ini</option>
-              </select>
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden text-[13px]">
+        <div className="px-4 py-3.5 bg-[#0b1915] text-white flex items-center justify-between gap-3 border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
             </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">File (.xlsx, .xls, .csv, .json)</label>
-              <input
-                type="file"
-                accept=".xlsx,.xls,.csv,.json"
-                onChange={handleFileChange}
-                className="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
-              />
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-white leading-tight truncate">
+                Impor Data &amp; Unduh Template ({classId})
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Unduh template siap isi atau unggah file nilai maupun cadangan JSON
+              </p>
             </div>
           </div>
-          <p className="text-[11px] text-slate-500">
-            Mendukung file <b>Template Excel/CSV</b>, file ekspor <b>VIEW_NILAI_RDM_*.xlsx</b>, maupun file cadangan penuh{" "}
-            <b>Backup_Nilai_RDM_*.json</b>.
-          </p>
-        </div>
-
-        <div className="flex justify-end pt-1">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold"
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1.5 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
+          >
+            <X className="w-4 h-4" strokeWidth={2} />
+          </button>
+        </div>
+
+        <div className="divide-y divide-slate-200">
+          <div className="p-4 space-y-2.5">
+            <div className="text-xs font-bold text-slate-900">
+              <span className="font-num text-emerald-700 mr-1.5">01.</span>
+              Unduh Template Siap Isi (Memuat Nama Siswa Kelas Aktif)
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Gunakan template ini agar urutan kolom (Nama Siswa, Sumatif 1..N, SAS, Nilai Smt Lalu)
+              langsung sesuai saat diimpor kembali.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={onDownloadTemplateExcel}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-md inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
+                <span>Template Excel (.xlsx)</span>
+              </button>
+              <button
+                type="button"
+                onClick={onDownloadTemplateCsv}
+                className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-md inline-flex items-center gap-1.5 transition-colors"
+              >
+                <FileText className="w-3.5 h-3.5 text-slate-600" strokeWidth={1.85} />
+                <span>Template CSV (.csv)</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="p-4 space-y-3 bg-slate-50/50">
+            <div className="text-xs font-bold text-slate-900">
+              <span className="font-num text-emerald-700 mr-1.5">02.</span>
+              Pilih File untuk Diimpor
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                  Mode Impor Excel / CSV
+                </label>
+                <select
+                  value={importMode}
+                  onChange={(e) =>
+                    setImportMode(e.target.value as "match_or_replace" | "replace_students")
+                  }
+                  className={`${inputCls} font-semibold`}
+                >
+                  <option value="match_or_replace">Cocokkan Nama / Urutan Baris</option>
+                  <option value="replace_students">Ganti Daftar Siswa &amp; Nilai Kelas Ini</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                  File (.xlsx, .xls, .csv, .json)
+                </label>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv,.json"
+                  onChange={handleFileChange}
+                  className="w-full text-xs text-slate-700 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer"
+                />
+              </div>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Mendukung file <strong className="text-slate-800">Template Excel/CSV</strong>, file
+              ekspor <strong className="text-slate-800">VIEW_NILAI_RDM_*.xlsx</strong>, maupun
+              cadangan penuh <strong className="text-slate-800">Backup_Nilai_RDM_*.json</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
           >
             Tutup
           </button>
@@ -1315,383 +1601,438 @@ export const SemesterArchivesModal: React.FC<SemesterArchivesModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-5 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 no-print"
     >
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full flex flex-col text-xs max-h-[92vh] overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 shrink-0 bg-white">
-          <div>
-            <h3 className="text-base font-extrabold text-slate-900">📅 Arsip &amp; Manajemen Semester Berkelanjutan</h3>
-            <p className="text-[11px] text-slate-500">
-              Simpan arsip semester ini atau buat semester / tahun ajaran baru tanpa merubah data semester sebelumnya.
-            </p>
-          </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">
-            ×
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-
-        <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2">
-          <div className="font-bold text-blue-900 uppercase text-[11px]">
-            Status Aktif Saat Ini: TP {state.academicYear} • Smt {state.semester}
-          </div>
-          <p className="text-[11px] text-slate-600">
-            Anda dapat menyimpan arsip semester ini kapan saja agar nilainya tersimpan permanen sebagai sejarah akademik, lalu beralih ke semester berikutnya.
-          </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <input
-              type="text"
-              value={archiveTitle}
-              onChange={(e) => setArchiveTitle(e.target.value)}
-              placeholder="Nama Arsip (Cth: Smt Genap 2025/2026)"
-              className="flex-1 border border-blue-300 rounded-lg px-2.5 py-1.5 font-bold bg-white text-xs"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (!archiveTitle.trim()) {
-                  onToast("Nama arsip tidak boleh kosong.");
-                  return;
-                }
-                onSaveArchive(archiveTitle.trim());
-                onToast(`Berhasil menyimpan arsip: ${archiveTitle.trim()}`);
-              }}
-              className="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3.5 py-1.5 rounded-lg shadow-xs transition"
-            >
-              💾 Simpan Arsip Semester Ini
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <div className="font-bold text-slate-800 uppercase text-[11px]">Daftar Arsip Semester Tersimpan ({archives.length})</div>
-          {archives.length === 0 ? (
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-center italic">
-              Belum ada arsip semester tersimpan. Klik "Simpan Arsip Semester Ini" untuk membuat arsip pertama Anda.
+      <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-5xl w-full flex flex-col text-[13px] max-h-[92vh] overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 shrink-0 bg-[#0b1915] text-white border-b border-emerald-900/50">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-emerald-600/20 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <Calendar className="w-4 h-4 text-emerald-300" strokeWidth={1.85} />
             </div>
-          ) : (
-            <div className="space-y-1.5 max-h-40 overflow-y-auto">
-              {archives.map((arc) => (
-                <div
-                  key={arc.id}
-                  className="p-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-between gap-2 transition"
-                >
-                  <div>
-                    <div className="font-extrabold text-slate-900">{arc.name}</div>
-                    <div className="text-[10px] text-slate-500">
-                      TP {arc.academicYear} • Smt {arc.semester} • Diperbarui: {new Date(arc.updatedAt).toLocaleString("id-ID")}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onLoadArchive(arc.id);
-                        onToast(`Berhasil beralih ke arsip: ${arc.name}`);
-                        onClose();
-                      }}
-                      className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded-lg text-[11px]"
-                    >
-                      Buka / Muat
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(arc.data, null, 2));
-                        const a = document.createElement("a");
-                        a.href = dataStr;
-                        a.download = `Arsip_${arc.name.replace(/\s+/g, "_")}.json`;
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                      }}
-                      className="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-2 py-1 rounded-lg text-[11px]"
-                      title="Unduh Arsip JSON"
-                    >
-                      ⬇️ JSON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onDeleteArchive(arc.id);
-                        onToast(`Arsip ${arc.name} berhasil dihapus.`);
-                      }}
-                      className="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-2 py-1 rounded-lg text-[11px] transition shrink-0"
-                      title="Hapus Arsip"
-                    >
-                      🗑️ Hapus
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2.5">
-          <div className="font-bold text-emerald-900 uppercase text-[11px]">
-            + Buat Semester / Tahun Ajaran Baru
-          </div>
-          <p className="text-[11px] text-slate-600">
-            Mulai semester baru dengan lembar nilai bersih. Saat berganti tahun ajaran, siswa dapat dinaikkan tingkatnya secara otomatis (X → XI → XII) maupun disesuaikan per siswa.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-700 mb-0.5">Tahun Pelajaran Baru</label>
-              <input
-                type="text"
-                value={newAcademicYear}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setNewAcademicYear(val);
-                  if (val.trim() && val.trim() !== (state.academicYear || "").trim()) {
-                    setPromotionMode("promote");
-                  } else {
-                    setPromotionMode("same");
-                  }
-                }}
-                placeholder="2026/2027"
-                className="w-full border border-emerald-300 rounded-lg px-2.5 py-1.5 font-bold bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold text-slate-700 mb-0.5">Semester Baru</label>
-              <select
-                value={newSemester}
-                onChange={(e) => setNewSemester(e.target.value as "Ganjil" | "Genap")}
-                className="w-full border border-emerald-300 rounded-lg px-2.5 py-1.5 font-bold bg-white"
-              >
-                <option value="Ganjil">Ganjil</option>
-                <option value="Genap">Genap</option>
-              </select>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-white leading-tight truncate">
+                Arsip &amp; Manajemen Semester Berkelanjutan
+              </h3>
+              <p className="text-xs text-emerald-200 font-medium mt-0.5 truncate">
+                Simpan arsip semester ini atau buat semester baru tanpa mengubah data sebelumnya
+              </p>
             </div>
           </div>
-
-          <label className="flex items-center gap-2 pt-1 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={carryOver}
-              onChange={(e) => setCarryOver(e.target.checked)}
-              className="rounded border-emerald-400 text-emerald-600 w-4 h-4"
-            />
-            <span className="font-bold text-emerald-950">
-              Bawa serta (carry over) daftar nama siswa dari semester saat ini
-            </span>
-          </label>
-
-          {carryOver && (
-            <div className="bg-white border border-emerald-200 rounded-xl p-2.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-slate-700">
-                  Penempatan Kelas Siswa:
-                </span>
-                <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setPromotionMode("same")}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
-                      promotionMode === "same"
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    Tetap di Kelas Sama
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPromotionMode("promote")}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition ${
-                      promotionMode === "promote"
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    🎓 Naik Tingkat / Pindah Kelas
-                  </button>
-                </div>
-              </div>
-
-              {promotionMode === "same" && isChangingYear && (
-                <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                  Tahun pelajaran berubah dari <strong>{state.academicYear}</strong> ke{" "}
-                  <strong>{newAcademicYear}</strong>. Pilih <strong>Naik Tingkat / Pindah Kelas</strong> jika siswa kelas X perlu naik ke XI, XI ke XII, dan XII lulus.
-                </div>
-              )}
-
-              {promotionMode === "promote" && (
-                <div className="space-y-2">
-                  <div className="text-[11px] text-slate-600">
-                    Atur tujuan kenaikan masing-masing kelas. Klik <strong>Atur Siswa</strong> jika ada siswa yang pindah kelas atau tinggal kelas:
-                  </div>
-                  <div className="space-y-2">
-                    {state.classes.map((srcCls) => {
-                      const stList = state.classStudents[srcCls.id] || [];
-                      const targetVal = classMapping[srcCls.id] || srcCls.id;
-                      const isExpanded = expandedClassId === srcCls.id;
-                      const overrideCount = stList.filter((st) =>
-                        Boolean(studentOverrides[`${srcCls.id}::${st.id}`]),
-                      ).length;
-
-                      return (
-                        <div
-                          key={srcCls.id}
-                          className="border border-slate-200 rounded-xl bg-slate-50/80 overflow-hidden"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2">
-                            <div className="flex items-center gap-2 min-w-[140px]">
-                              <span className="font-extrabold text-slate-900 text-xs">{srcCls.name}</span>
-                              <span className="text-[11px] font-semibold text-slate-500">
-                                ({stList.length} siswa)
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 flex-1 min-w-[260px]">
-                              <span className="text-slate-400 font-bold">➔</span>
-                              <select
-                                value={targetVal}
-                                onChange={(e) => {
-                                  const nextVal = e.target.value;
-                                  setClassMapping((prev) => ({ ...prev, [srcCls.id]: nextVal }));
-                                }}
-                                className="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white"
-                              >
-                                <option value="__GRADUATE__">🎓 Lulus / Alumni (Kosongkan)</option>
-                                {suggestedNewClassIds.map((newId) => (
-                                  <option key={newId} value={newId}>
-                                    {newId} (Buat Kelas Baru)
-                                  </option>
-                                ))}
-                                {state.classes.map((destCls) => (
-                                  <option key={destCls.id} value={destCls.id}>
-                                    {destCls.id === srcCls.id
-                                      ? `${destCls.name} (Tetap / Tinggal Kelas)`
-                                      : destCls.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-
-                            {stList.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setExpandedClassId((prev) => (prev === srcCls.id ? null : srcCls.id))
-                                }
-                                className={`text-[11px] font-bold px-3 py-1.5 rounded-lg border transition shrink-0 ${
-                                  overrideCount > 0
-                                    ? "bg-amber-100 text-amber-800 border-amber-300"
-                                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
-                                }`}
-                              >
-                                {isExpanded ? "Tutup Daftar" : "Atur Siswa"}
-                                {overrideCount > 0 ? ` (${overrideCount} diubah)` : ""}
-                              </button>
-                            )}
-                          </div>
-
-                          {isExpanded && stList.length > 0 && (
-                            <div className="border-t border-slate-200 bg-white px-3.5 py-3 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto">
-                              {stList.map((st, idx) => {
-                                const ovKey = `${srcCls.id}::${st.id}`;
-                                const ovVal = studentOverrides[ovKey] || "";
-                                return (
-                                  <div
-                                    key={st.id}
-                                    className="flex items-center justify-between gap-2 text-[11px] py-1 px-2 rounded-lg bg-slate-50/70 border border-slate-100"
-                                  >
-                                    <span className="truncate font-semibold text-slate-800" title={st.name}>
-                                      {idx + 1}. {st.name}
-                                    </span>
-                                    <select
-                                      value={ovVal}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        setStudentOverrides((prev) => {
-                                          const next = { ...prev };
-                                          if (!val) delete next[ovKey];
-                                          else next[ovKey] = val;
-                                          return next;
-                                        });
-                                      }}
-                                      className={`border rounded-md px-2 py-1 text-[11px] font-bold shrink-0 max-w-[175px] ${
-                                        ovVal
-                                          ? "border-amber-400 bg-amber-50 text-amber-900"
-                                          : "border-slate-300 bg-white text-slate-700"
-                                      }`}
-                                    >
-                                      <option value="">
-                                        Ikut Kelas ({targetVal === "__GRADUATE__" ? "Lulus" : `→ ${targetVal}`})
-                                      </option>
-                                      <option value="__GRADUATE__">🎓 Lulus / Keluar</option>
-                                      {suggestedNewClassIds.map((newId) => (
-                                        <option key={newId} value={newId}>
-                                          → {newId} (Baru)
-                                        </option>
-                                      ))}
-                                      {state.classes.map((destCls) => (
-                                        <option key={destCls.id} value={destCls.id}>
-                                          {destCls.id === srcCls.id
-                                            ? `Tetap di ${destCls.name}`
-                                            : `Pindah ke ${destCls.name}`}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-emerald-900">
-                    <span>
-                      Ringkasan: <strong>{promotionStats.promoted}</strong> naik/pindah kelas •{" "}
-                      <strong>{promotionStats.stayed}</strong> tetap •{" "}
-                      <strong>{promotionStats.graduated}</strong> lulus/keluar
-                    </span>
-                    <span className="text-[10px] text-emerald-700">
-                      Kelas baru (misal X) otomatis dikosongkan untuk siswa baru.
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="pt-1 flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                if (!newAcademicYear.trim()) {
-                  onToast("Tahun pelajaran baru wajib diisi.");
-                  return;
-                }
-                onCreateNewSemester(newAcademicYear.trim(), newSemester, {
-                  carryOverStudents: carryOver,
-                  mode: carryOver ? promotionMode : "same",
-                  classMapping,
-                  studentOverrides,
-                });
-                onToast(`Berhasil membuat Semester Baru: TP ${newAcademicYear.trim()} – Smt ${newSemester}`);
-                onClose();
-              }}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg shadow-xs transition"
-            >
-              ✨ Buat Semester Baru &amp; Arsipkan Semester Ini
-            </button>
-          </div>
-        </div>
-        </div>
-
-        <div className="flex justify-end border-t border-slate-100 px-5 py-3 bg-slate-50/80 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold"
+            className="text-slate-300 hover:text-white hover:bg-white/10 p-1.5 rounded-md transition-colors shrink-0"
+            aria-label="Tutup"
+          >
+            <X className="w-4 h-4" strokeWidth={2} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-200">
+          {/* Section 1: Save current semester */}
+          <div className="p-4 sm:p-5 space-y-2.5 bg-slate-50/50">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-900">
+                <span className="font-num text-emerald-700 mr-1.5">01.</span>
+                Status Aktif: TP <span className="font-num">{state.academicYear}</span> · Smt{" "}
+                {state.semester}
+              </div>
+              <span className="text-xs text-slate-600">
+                Simpan salinan permanen sebelum beralih semester
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={archiveTitle}
+                onChange={(e) => setArchiveTitle(e.target.value)}
+                placeholder="Nama Arsip (Cth: Smt Genap 2025/2026)"
+                className={`${inputCls} flex-1 min-w-[220px] font-semibold`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!archiveTitle.trim()) {
+                    onToast("Nama arsip tidak boleh kosong.");
+                    return;
+                  }
+                  onSaveArchive(archiveTitle.trim());
+                  onToast(`Berhasil menyimpan arsip: ${archiveTitle.trim()}`);
+                }}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <Save className="w-3.5 h-3.5" strokeWidth={1.85} />
+                <span>Simpan Arsip Semester Ini</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Section 2: Saved archives */}
+          <div className="p-4 sm:p-5 space-y-2.5">
+            <div className="text-xs font-bold text-slate-900">
+              Daftar Arsip Semester Tersimpan (<span className="font-num">{archives.length}</span>)
+            </div>
+            {archives.length === 0 ? (
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 text-center">
+                Belum ada arsip semester tersimpan. Klik{" "}
+                <strong className="text-slate-800">Simpan Arsip Semester Ini</strong> untuk membuat
+                arsip pertama Anda.
+              </div>
+            ) : (
+              <div className="border border-slate-200 rounded-lg divide-y divide-slate-200 max-h-48 overflow-y-auto bg-white">
+                {archives.map((arc) => (
+                  <div
+                    key={arc.id}
+                    className="px-3.5 py-2.5 hover:bg-slate-50 flex flex-wrap items-center justify-between gap-2 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 text-[13px] truncate">{arc.name}</div>
+                      <div className="text-xs text-slate-600 font-num mt-0.5">
+                        TP {arc.academicYear} · Smt {arc.semester} · Diperbarui:{" "}
+                        {new Date(arc.updatedAt).toLocaleString("id-ID")}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onLoadArchive(arc.id);
+                          onToast(`Berhasil beralih ke arsip: ${arc.name}`);
+                          onClose();
+                        }}
+                        className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-md text-xs transition-colors"
+                      >
+                        Buka / Muat
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const dataStr =
+                            "data:text/json;charset=utf-8," +
+                            encodeURIComponent(JSON.stringify(arc.data, null, 2));
+                          const a = document.createElement("a");
+                          a.href = dataStr;
+                          a.download = `Arsip_${arc.name.replace(/\s+/g, "_")}.json`;
+                          document.body.appendChild(a);
+                          a.click();
+                          a.remove();
+                        }}
+                        className="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold px-2.5 py-1.5 rounded-md text-xs inline-flex items-center gap-1 transition-colors"
+                        title="Unduh Arsip JSON"
+                      >
+                        <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
+                        <span>JSON</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDeleteArchive(arc.id);
+                          onToast(`Arsip ${arc.name} berhasil dihapus.`);
+                        }}
+                        className="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold px-2.5 py-1.5 rounded-md text-xs inline-flex items-center gap-1 transition-colors"
+                        title="Hapus Arsip"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.85} />
+                        <span>Hapus</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Section 3: Create New Semester */}
+          <div className="p-4 sm:p-5 space-y-3 bg-slate-50/40">
+            <div>
+              <div className="text-xs font-bold text-slate-900">
+                <span className="font-num text-emerald-700 mr-1.5">02.</span>
+                Buat Semester / Tahun Ajaran Baru
+              </div>
+              <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                Mulai semester baru dengan lembar nilai bersih. Saat berganti tahun ajaran, siswa
+                dapat dinaikkan tingkatnya secara otomatis (X → XI → XII) maupun disesuaikan per
+                siswa.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                  Tahun Pelajaran Baru
+                </label>
+                <input
+                  type="text"
+                  value={newAcademicYear}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewAcademicYear(val);
+                    if (val.trim() && val.trim() !== (state.academicYear || "").trim()) {
+                      setPromotionMode("promote");
+                    } else {
+                      setPromotionMode("same");
+                    }
+                  }}
+                  placeholder="2026/2027"
+                  className={`${inputCls} font-num font-bold`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-800 mb-1">
+                  Semester Baru
+                </label>
+                <select
+                  value={newSemester}
+                  onChange={(e) => setNewSemester(e.target.value as "Ganjil" | "Genap")}
+                  className={`${inputCls} font-semibold`}
+                >
+                  <option value="Ganjil">Ganjil</option>
+                  <option value="Genap">Genap</option>
+                </select>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 pt-0.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={carryOver}
+                onChange={(e) => setCarryOver(e.target.checked)}
+                className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600 w-4 h-4"
+              />
+              <span className="text-xs font-semibold text-slate-900">
+                Bawa serta (carry over) daftar nama siswa dari semester saat ini
+              </span>
+            </label>
+
+            {carryOver && (
+              <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-800">Penempatan Kelas Siswa:</span>
+                  <div className="inline-flex rounded-md bg-slate-100 p-0.5 border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setPromotionMode("same")}
+                      className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors ${
+                        promotionMode === "same"
+                          ? "bg-white text-slate-900 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Tetap di Kelas Sama
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPromotionMode("promote")}
+                      className={`px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                        promotionMode === "promote"
+                          ? "bg-emerald-700 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      <GraduationCap className="w-3.5 h-3.5" strokeWidth={1.85} />
+                      <span>Naik Tingkat / Pindah Kelas</span>
+                    </button>
+                  </div>
+                </div>
+
+                {promotionMode === "same" && isChangingYear && (
+                  <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 leading-relaxed">
+                    Tahun pelajaran berubah dari{" "}
+                    <strong className="font-num">{state.academicYear}</strong> ke{" "}
+                    <strong className="font-num">{newAcademicYear}</strong>. Pilih{" "}
+                    <strong>Naik Tingkat / Pindah Kelas</strong> jika siswa kelas X perlu naik ke
+                    XI, XI ke XII, dan XII lulus.
+                  </div>
+                )}
+
+                {promotionMode === "promote" && (
+                  <div className="space-y-2.5">
+                    <div className="text-xs text-slate-700">
+                      Atur tujuan kenaikan masing-masing kelas. Klik <strong>Atur Siswa</strong>{" "}
+                      jika ada siswa yang pindah kelas atau tinggal kelas:
+                    </div>
+                    <div className="border border-slate-200 rounded-lg divide-y divide-slate-200">
+                      {state.classes.map((srcCls) => {
+                        const stList = state.classStudents[srcCls.id] || [];
+                        const targetVal = classMapping[srcCls.id] || srcCls.id;
+                        const isExpanded = expandedClassId === srcCls.id;
+                        const overrideCount = stList.filter((st) =>
+                          Boolean(studentOverrides[`${srcCls.id}::${st.id}`]),
+                        ).length;
+
+                        return (
+                          <div key={srcCls.id} className="bg-white">
+                            <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5">
+                              <div className="flex items-center gap-2 min-w-[140px]">
+                                <span className="font-bold text-slate-900 text-[13px]">
+                                  {srcCls.name}
+                                </span>
+                                <span className="text-xs font-num font-medium text-slate-600">
+                                  ({stList.length} siswa)
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2 flex-1 min-w-[240px]">
+                                <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                                <select
+                                  value={targetVal}
+                                  onChange={(e) => {
+                                    const nextVal = e.target.value;
+                                    setClassMapping((prev) => ({ ...prev, [srcCls.id]: nextVal }));
+                                  }}
+                                  className="flex-1 border border-slate-300 focus:border-emerald-700 rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-white outline-none"
+                                >
+                                  <option value="__GRADUATE__">Lulus / Alumni (Kosongkan)</option>
+                                  {suggestedNewClassIds.map((newId) => (
+                                    <option key={newId} value={newId}>
+                                      {newId} (Buat Kelas Baru)
+                                    </option>
+                                  ))}
+                                  {state.classes.map((destCls) => (
+                                    <option key={destCls.id} value={destCls.id}>
+                                      {destCls.id === srcCls.id
+                                        ? `${destCls.name} (Tetap / Tinggal Kelas)`
+                                        : destCls.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              {stList.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedClassId((prev) =>
+                                      prev === srcCls.id ? null : srcCls.id,
+                                    )
+                                  }
+                                  className={`text-xs font-semibold px-3 py-1.5 rounded-md border transition-colors shrink-0 ${
+                                    overrideCount > 0
+                                      ? "bg-amber-50 text-amber-900 border-amber-300"
+                                      : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                                  }`}
+                                >
+                                  {isExpanded ? "Tutup Daftar" : "Atur Siswa"}
+                                  {overrideCount > 0 ? ` (${overrideCount} diubah)` : ""}
+                                </button>
+                              )}
+                            </div>
+
+                            {isExpanded && stList.length > 0 && (
+                              <div className="border-t border-slate-200 bg-slate-50/70 px-3.5 py-3 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-72 overflow-y-auto">
+                                {stList.map((st, idx) => {
+                                  const ovKey = `${srcCls.id}::${st.id}`;
+                                  const ovVal = studentOverrides[ovKey] || "";
+                                  return (
+                                    <div
+                                      key={st.id}
+                                      className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-md bg-white border border-slate-200"
+                                    >
+                                      <span
+                                        className="truncate font-semibold text-slate-900"
+                                        title={st.name}
+                                      >
+                                        <span className="font-num text-slate-500 mr-1">
+                                          {idx + 1}.
+                                        </span>
+                                        {st.name}
+                                      </span>
+                                      <select
+                                        value={ovVal}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          setStudentOverrides((prev) => {
+                                            const next = { ...prev };
+                                            if (!val) delete next[ovKey];
+                                            else next[ovKey] = val;
+                                            return next;
+                                          });
+                                        }}
+                                        className={`border rounded-md px-2 py-1 text-xs font-semibold shrink-0 max-w-[180px] outline-none ${
+                                          ovVal
+                                            ? "border-amber-400 bg-amber-50 text-amber-900"
+                                            : "border-slate-300 bg-white text-slate-800"
+                                        }`}
+                                      >
+                                        <option value="">
+                                          Ikut Kelas (
+                                          {targetVal === "__GRADUATE__" ? "Lulus" : `→ ${targetVal}`}
+                                          )
+                                        </option>
+                                        <option value="__GRADUATE__">Lulus / Keluar</option>
+                                        {suggestedNewClassIds.map((newId) => (
+                                          <option key={newId} value={newId}>
+                                            → {newId} (Baru)
+                                          </option>
+                                        ))}
+                                        {state.classes.map((destCls) => (
+                                          <option key={destCls.id} value={destCls.id}>
+                                            {destCls.id === srcCls.id
+                                              ? `Tetap di ${destCls.name}`
+                                              : `Pindah ke ${destCls.name}`}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-emerald-50/70 border border-emerald-200 rounded-md px-3 py-2 text-emerald-950">
+                      <span>
+                        Ringkasan: <strong className="font-num">{promotionStats.promoted}</strong>{" "}
+                        naik/pindah kelas ·{" "}
+                        <strong className="font-num">{promotionStats.stayed}</strong> tetap ·{" "}
+                        <strong className="font-num">{promotionStats.graduated}</strong>{" "}
+                        lulus/keluar
+                      </span>
+                      <span className="text-emerald-800">
+                        Kelas baru otomatis dikosongkan untuk siswa baru.
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="pt-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newAcademicYear.trim()) {
+                    onToast("Tahun pelajaran baru wajib diisi.");
+                    return;
+                  }
+                  onCreateNewSemester(newAcademicYear.trim(), newSemester, {
+                    carryOverStudents: carryOver,
+                    mode: carryOver ? promotionMode : "same",
+                    classMapping,
+                    studentOverrides,
+                  });
+                  onToast(
+                    `Berhasil membuat Semester Baru: TP ${newAcademicYear.trim()} – Smt ${newSemester}`,
+                  );
+                  onClose();
+                }}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-md inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Plus className="w-4 h-4" strokeWidth={2} />
+                <span>Buat Semester Baru &amp; Arsipkan Semester Ini</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end border-t border-slate-200 px-5 py-3 bg-slate-50 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
           >
             Tutup
           </button>

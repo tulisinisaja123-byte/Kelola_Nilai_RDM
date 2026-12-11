@@ -1,3 +1,4 @@
+import { Cloud, Minus, Plus, Wifi, WifiOff } from "lucide-react";
 import React from "react";
 import { useOnlineStatus } from "../hooks/usePWA";
 
@@ -21,9 +22,9 @@ export const StatusBarZoom: React.FC<StatusBarZoomProps> = ({
   const isOnline = useOnlineStatus();
 
   const cloudLabel = !isSignedIn
-    ? "Mode Lokal (Belum Terhubung Cloud)"
+    ? "Mode Lokal"
     : !isOnline || cloudSyncState === "offline"
-      ? `Antre Sinkron ${cloudProviderLabel} (Offline)`
+      ? `Antre Sinkron ${cloudProviderLabel}`
       : cloudSyncState === "syncing"
         ? `Menyinkronkan ${cloudProviderLabel}...`
         : cloudSyncState === "error"
@@ -33,14 +34,12 @@ export const StatusBarZoom: React.FC<StatusBarZoomProps> = ({
   return (
     <div
       id="excelStatusBar"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-slate-100 border-t border-slate-300 px-3 md:px-4 py-1 flex items-center justify-between text-[11px] text-slate-600 select-none no-print"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-3 md:px-4 py-1.5 flex items-center justify-between text-xs text-slate-700 select-none no-print"
     >
-      <div className="flex items-center gap-2 truncate">
+      <div className="flex items-center gap-2.5 truncate">
         <span
-          className={`inline-flex items-center gap-1.5 font-semibold px-2 py-0.5 rounded border ${
-            isOnline
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-              : "bg-amber-50 text-amber-800 border-amber-300"
+          className={`inline-flex items-center gap-1.5 font-semibold ${
+            isOnline ? "text-emerald-800" : "text-amber-800"
           }`}
           title={
             isOnline
@@ -48,37 +47,50 @@ export const StatusBarZoom: React.FC<StatusBarZoomProps> = ({
               : "Perangkat sedang offline — Aplikasi tetap berjalan penuh & data tersimpan lokal di browser"
           }
         >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${isOnline ? "bg-emerald-500" : "bg-amber-500 animate-pulse"}`}
-          />
-          {isOnline ? "Online" : "Mode Offline"}
+          {isOnline ? (
+            <Wifi className="w-3.5 h-3.5 text-emerald-700 shrink-0" strokeWidth={2} />
+          ) : (
+            <WifiOff className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={2} />
+          )}
+          <span>{isOnline ? "Online" : "Offline"}</span>
         </span>
+
+        <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
+
         <span
-          className={`hidden sm:inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded border ${
-            isSignedIn && isOnline && cloudSyncState !== "error"
-              ? "bg-sky-50 text-sky-800 border-sky-200"
-              : "bg-slate-200/70 text-slate-700 border-slate-300"
+          className={`hidden sm:inline-flex items-center gap-1.5 font-medium ${
+            isSignedIn && isOnline && cloudSyncState !== "error" ? "text-slate-800" : "text-slate-600"
           }`}
         >
-          {cloudLabel}
+          <Cloud className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.85} />
+          <span>{cloudLabel}</span>
         </span>
-        <span className="hidden md:inline text-slate-500 border-l border-slate-300 pl-2.5">
-          © 2026 <strong className="text-slate-700">ip.id</strong> — Guru MAS Muhammadiyah Cikaramas, Kab. Sumedang
+
+        <span aria-hidden="true" className="hidden md:inline text-slate-300">·</span>
+
+        <span className="hidden md:inline text-slate-600">
+          © 2026 <strong className="font-semibold text-slate-800">ip.id</strong>
         </span>
+
         {selectionSummary && (
-          <span id="excelSelectionSummary" className="hidden sm:inline text-slate-500">
-            {selectionSummary}
-          </span>
+          <>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
+            <span id="excelSelectionSummary" className="hidden sm:inline font-num text-emerald-800 font-semibold">
+              {selectionSummary}
+            </span>
+          </>
         )}
       </div>
-      <div className="flex items-center gap-2 shrink-0" title="Perbesar / Perkecil Tampilan (Seperti Excel)">
+
+      <div className="flex items-center gap-1.5 shrink-0" title="Perbesar / Perkecil Tampilan">
         <button
           type="button"
           onClick={() => onSetZoom(zoom - 10)}
-          className="w-5 h-5 flex items-center justify-center rounded hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-sm leading-none transition"
+          className="w-5 h-5 flex items-center justify-center rounded hover:bg-slate-100 active:bg-slate-200 text-slate-700 transition-colors"
           title="Perkecil (-10%)"
+          aria-label="Perkecil zoom"
         >
-          −
+          <Minus className="w-3 h-3" strokeWidth={2} />
         </button>
         <input
           id="excelZoomRange"
@@ -93,16 +105,17 @@ export const StatusBarZoom: React.FC<StatusBarZoomProps> = ({
         <button
           type="button"
           onClick={() => onSetZoom(zoom + 10)}
-          className="w-5 h-5 flex items-center justify-center rounded hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-sm leading-none transition"
+          className="w-5 h-5 flex items-center justify-center rounded hover:bg-slate-100 active:bg-slate-200 text-slate-700 transition-colors"
           title="Perbesar (+10%)"
+          aria-label="Perbesar zoom"
         >
-          +
+          <Plus className="w-3 h-3" strokeWidth={2} />
         </button>
         <button
           type="button"
           onClick={() => onSetZoom(100)}
           id="excelZoomPercentLabel"
-          className="min-w-[40px] text-right font-semibold text-slate-700 hover:text-blue-700 transition"
+          className="min-w-[40px] text-right font-num font-semibold text-slate-700 hover:text-emerald-700 transition-colors"
           title="Klik untuk reset ke 100%"
         >
           {zoom}%

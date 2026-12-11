@@ -102,7 +102,7 @@ export default function App() {
   const lastSnapshotRef = useRef<string>(JSON.stringify(appState));
 
   const [zoom, setZoom] = useState<number>(100);
-  const faviconUrl = "/assets/aistudio/Logo_Glasis_Biru-Toska_Mengilap__1__ea21c391.png";
+  const faviconUrl = "/assets/aistudio/Gemini_Generated_Image_vwxpuzvwxpuzvwxp_61c8e3e0.png";
   const [selectionSummary, setSelectionSummary] = useState<string>("");
   const [aiMateriListText, setAiMateriListText] = useState<string>("");
 
@@ -1130,9 +1130,9 @@ export default function App() {
           const exactMatch = matchingArchives.find((arc) => arc.semester === currentState.semester);
           const targetArc = exactMatch || matchingArchives[0];
           handleLoadArchive(targetArc.id);
-          showToast(`✨ Otomatis memuat arsip: TP ${targetArc.academicYear} – Smt ${targetArc.semester}`);
+          showToast(`Otomatis memuat arsip: TP ${targetArc.academicYear} – Smt ${targetArc.semester}`);
         } else {
-          showToast(`⚠️ Belum ada arsip untuk TP ${targetYear}. Silakan buat semester baru terlebih dahulu via tombol "Arsip Smt".`);
+          showToast(`Belum ada arsip untuk TP ${targetYear}. Buat semester baru via menu "Arsip Smt".`);
         }
         return;
       }
@@ -1151,9 +1151,9 @@ export default function App() {
 
         if (currentState.semesterArchives?.[targetArcId]) {
           handleLoadArchive(targetArcId);
-          showToast(`✨ Otomatis memuat arsip: TP ${targetYear} – Smt ${targetSmt}`);
+          showToast(`Otomatis memuat arsip: TP ${targetYear} – Smt ${targetSmt}`);
         } else {
-          showToast(`⚠️ Belum ada arsip untuk TP ${targetYear} – Smt ${targetSmt}. Silakan buat semester baru terlebih dahulu via tombol "Arsip Smt".`);
+          showToast(`Belum ada arsip untuk TP ${targetYear} – Smt ${targetSmt}. Buat semester baru via menu "Arsip Smt".`);
           return;
         }
         return;
@@ -2075,10 +2075,9 @@ export default function App() {
           onUpdateTp={handleUpdateTp}
         />
 
-        <footer className="text-center text-[11px] text-slate-500 py-1 no-print">
-          © 2026 <span className="font-bold text-slate-700">ip.id</span> — Guru{" "}
-          <span className="font-semibold text-slate-700">MAS Muhammadiyah Cikaramas, Kab. Sumedang</span>. Hak Cipta
-          Dilindungi Undang-Undang.
+        <footer className="text-center text-xs text-slate-600 py-2 no-print">
+          © 2026 <span className="font-semibold text-slate-800">ip.id</span> <span aria-hidden="true">·</span> Guru{" "}
+          <span className="font-semibold text-slate-800">MAS Muhammadiyah Cikaramas, Kab. Sumedang</span>
         </footer>
       </main>
 
@@ -2212,7 +2211,7 @@ export default function App() {
       {toastMsg && (
         <div
           id="toastBanner"
-          className="fixed bottom-9 right-4 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700"
+          className="fixed bottom-11 right-4 z-50 bg-[#0b1915] text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-emerald-700/60"
         >
           {toastMsg}
         </div>

@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'Nilai RDM',
           description:
             'Aplikasi pengolahan daftar nilai sumatif, SAS, katrol skor RDM (Rapor Digital Madrasah), interval ketercapaian, deskripsi TP, ekspor Excel/Word, dan generator AI CP/ATP — dapat digunakan online maupun offline.',
-          theme_color: '#0f172a',
-          background_color: '#f1f5f9',
+          theme_color: '#064e3b',
+          background_color: '#f8fafc',
           display: 'standalone',
           start_url: '/',
           scope: '/',
