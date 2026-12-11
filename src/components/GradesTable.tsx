@@ -824,6 +824,19 @@ export const GradesTable: React.FC<GradesTableProps> = ({
 
   const sasHasKatrol = classSettings.colKatrol["sas"] && classSettings.colKatrol["sas"].mode !== "none";
 
+  const handleQuickFillColumn = useCallback(
+    (c: number, rawInput: string, colLabel: string) => {
+      const val = Number(rawInput);
+      if (Number.isNaN(val) || val < 0 || val > 100) {
+        onToast("Masukkan angka nilai antara 0 s.d. 100 untuk isi cepat.");
+        return;
+      }
+      const updates = rows.map((_, rIdx) => ({ r: rIdx, c, val: Math.round(val * 10) / 10 }));
+      onBulkSetCells(updates, `Semua nilai kolom ${colLabel} diisi cepat: ${val}`);
+    },
+    [rows, onBulkSetCells, onToast],
+  );
+
   const renderHeaderRows = () => (
     <>
       <tr>
@@ -879,6 +892,26 @@ export const GradesTable: React.FC<GradesTableProps> = ({
             >
               <SlidersHorizontal className="w-2.5 h-2.5" strokeWidth={2} />
             </button>
+          </div>
+          <div className="mt-1 no-print flex justify-center">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              placeholder="00"
+              title="Isi cepat semua siswa di kolom SAS (ketik nilai lalu tekan Enter)"
+              className="w-9 text-center text-[10px] font-num py-0.5 px-0.5 bg-white/15 hover:bg-white/25 focus:bg-white focus:text-slate-900 text-white rounded border border-white/20 outline-none"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  const target = e.currentTarget;
+                  handleQuickFillColumn(sumatifCount, target.value, "SAS");
+                  target.value = "";
+                  target.blur();
+                }
+              }}
+            />
           </div>
           <div
             className="col-resizer no-print"
@@ -983,6 +1016,26 @@ export const GradesTable: React.FC<GradesTableProps> = ({
                 >
                   <SlidersHorizontal className="w-2.5 h-2.5" strokeWidth={2} />
                 </button>
+              </div>
+              <div className="mt-1 no-print flex justify-center">
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  placeholder="00"
+                  title="Isi cepat semua siswa di kolom ini (ketik nilai lalu tekan Enter)"
+                  className="w-9 text-center text-[10px] font-num py-0.5 px-0.5 bg-white/15 hover:bg-white/25 focus:bg-white focus:text-slate-900 text-white rounded border border-white/20 outline-none"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const target = e.currentTarget;
+                      handleQuickFillColumn(i, target.value, `Sumatif ${i + 1}`);
+                      target.value = "";
+                      target.blur();
+                    }
+                  }}
+                />
               </div>
               <div
                 className="col-resizer no-print"
