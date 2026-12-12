@@ -720,6 +720,9 @@ function normalizeRemoteState(raw: unknown): RdmAppState {
     titimangsa: String(data.titimangsa || ""),
     principalName: String(data.principalName || ""),
     principalNip: String(data.principalNip || ""),
+    ...(typeof data.principalNipLabel === "string"
+      ? { principalNipLabel: data.principalNipLabel }
+      : {}),
     activeSubjectId: String(data.activeSubjectId || "fisika"),
     activeClassId: String(data.activeClassId || "X-1"),
     classes: Array.isArray(data.classes) ? (data.classes as RdmAppState["classes"]) : [],

@@ -76,6 +76,11 @@
           "maxLength": 64,
           "description": "NIP / NBM Kepala Sekolah / Madrasah."
         },
+        "principalNipLabel": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Label identitas Kepala Sekolah / Madrasah (mis. NIP, NBM, NIY, NUPTK)."
+        },
         "activeSubjectId": {
           "type": "string",
           "maxLength": 100,

@@ -54,6 +54,7 @@ export interface WorkbookCloudPayload {
   titimangsa: string;
   principalName: string;
   principalNip: string;
+  principalNipLabel?: string;
   activeSubjectId: string;
   activeClassId: string;
   classes: RdmAppState["classes"];
@@ -136,6 +137,9 @@ export function buildValidatedWorkbookFields(
     titimangsa: clampString(state.titimangsa, 120),
     principalName: clampString(state.principalName, 120),
     principalNip: clampString(state.principalNip, 64),
+    ...(typeof state.principalNipLabel === "string"
+      ? { principalNipLabel: clampString(state.principalNipLabel, 64) }
+      : {}),
     activeSubjectId: clampString(state.activeSubjectId, 100),
     activeClassId: clampString(state.activeClassId, 64),
     classes,
@@ -148,12 +152,15 @@ export function buildValidatedWorkbookFields(
 
 export function workbookDocToRdmState(data: Record<string, unknown>): RdmAppState {
   const state: RdmAppState = {
-    schoolName: String(data.schoolName || "MAS Muhammadiyah Cikaramas"),
-    academicYear: String(data.academicYear || "2025/2026"),
-    semester: String(data.semester || "Genap"),
+    schoolName: typeof data.schoolName === "string" ? data.schoolName : "MAS Muhammadiyah Cikaramas",
+    academicYear: typeof data.academicYear === "string" ? data.academicYear : "2025/2026",
+    semester: typeof data.semester === "string" && data.semester ? data.semester : "Genap",
     titimangsa: String(data.titimangsa || ""),
     principalName: String(data.principalName || ""),
     principalNip: String(data.principalNip || ""),
+    ...(typeof data.principalNipLabel === "string"
+      ? { principalNipLabel: data.principalNipLabel }
+      : {}),
     activeSubjectId: String(data.activeSubjectId || "fisika"),
     activeClassId: String(data.activeClassId || "X-1"),
     classes: Array.isArray(data.classes) ? (data.classes as RdmAppState["classes"]) : [],

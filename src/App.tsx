@@ -95,6 +95,19 @@ import {
 
 const MAX_UNDO_HISTORY = 60;
 
+function stableStringify(val: unknown): string {
+  if (val === null || typeof val !== "object") {
+    return JSON.stringify(val);
+  }
+  if (Array.isArray(val)) {
+    return `[${val.map((item) => stableStringify(item === undefined ? null : item)).join(",")}]`;
+  }
+  const entries = Object.entries(val as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(",")}}`;
+}
+
 export default function App() {
   const [appState, setAppState] = useState<RdmAppState>(() => loadInitialAppState());
   const [undoStack, setUndoStack] = useState<string[]>([]);
@@ -120,7 +133,10 @@ export default function App() {
   const pendingInitialDriveBackupRef = useRef(false);
   const cloudReadyUidRef = useRef<string | null>(null);
   const lastCloudSnapRef = useRef<string>("");
+  const lastCloudCanonicalRef = useRef<string>("");
   const cloudSaveTimerRef = useRef<number | null>(null);
+  const cloudSavePendingRef = useRef<boolean>(false);
+  const cloudSaveInFlightRef = useRef<boolean>(false);
   const usageSaveTimerRef = useRef<number | null>(null);
   const lastUsageKeyRef = useRef<string>("");
   const appStateRef = useRef<RdmAppState>(appState);
@@ -255,15 +271,24 @@ export default function App() {
     if (cloudSaveTimerRef.current) {
       window.clearTimeout(cloudSaveTimerRef.current);
     }
+    cloudSavePendingRef.current = true;
 
     cloudSaveTimerRef.current = window.setTimeout(async () => {
+      cloudSavePendingRef.current = false;
+      cloudSaveTimerRef.current = null;
+      cloudSaveInFlightRef.current = true;
       try {
         await saveCloudWorkbook(user, nextState);
         lastCloudSnapRef.current = serialized;
-        setCloudSyncState(navigator.onLine ? "synced" : "offline");
+        lastCloudCanonicalRef.current = stableStringify(nextState);
+        if (!cloudSavePendingRef.current) {
+          setCloudSyncState(navigator.onLine ? "synced" : "offline");
+        }
         scheduleUsageSync(user, nextState, false);
       } catch {
         setCloudSyncState(navigator.onLine ? "error" : "offline");
+      } finally {
+        cloudSaveInFlightRef.current = false;
       }
     }, 1500);
   }, [scheduleUsageSync]);
@@ -306,6 +331,9 @@ export default function App() {
         pendingInitialDriveBackupRef.current = false;
         cloudReadyUidRef.current = null;
         lastCloudSnapRef.current = "";
+        lastCloudCanonicalRef.current = "";
+        cloudSavePendingRef.current = false;
+        cloudSaveInFlightRef.current = false;
         lastUsageKeyRef.current = "";
         setIsAdmin(false);
         setAdminModalOpen(false);
@@ -354,6 +382,7 @@ export default function App() {
         const snapStr = JSON.stringify(cloudState);
         cloudReadyUidRef.current = uid;
         lastCloudSnapRef.current = snapStr;
+        lastCloudCanonicalRef.current = stableStringify(cloudState);
 
         if (!createdNew) {
           lastSnapshotRef.current = snapStr;
@@ -374,12 +403,21 @@ export default function App() {
         unsubSnapshot = subscribeCloudWorkbook(
           authUser,
           (remoteState, fromCache) => {
-            const remoteSnap = JSON.stringify(remoteState);
-            if (remoteSnap === lastSnapshotRef.current || remoteSnap === lastCloudSnapRef.current) {
+            if (cloudSavePendingRef.current || cloudSaveInFlightRef.current) {
+              return;
+            }
+            const remoteCanonical = stableStringify(remoteState);
+            const localCanonical = stableStringify(appStateRef.current);
+            if (
+              remoteCanonical === localCanonical ||
+              remoteCanonical === lastCloudCanonicalRef.current
+            ) {
               if (!fromCache && navigator.onLine) setCloudSyncState("synced");
               return;
             }
+            const remoteSnap = JSON.stringify(remoteState);
             lastCloudSnapRef.current = remoteSnap;
+            lastCloudCanonicalRef.current = remoteCanonical;
             lastSnapshotRef.current = remoteSnap;
             setAppState(remoteState);
             persistToBrowser(remoteState, false);
@@ -407,7 +445,9 @@ export default function App() {
       cancelled = true;
       if (cloudSaveTimerRef.current) {
         window.clearTimeout(cloudSaveTimerRef.current);
+        cloudSaveTimerRef.current = null;
       }
+      cloudSavePendingRef.current = false;
       if (usageSaveTimerRef.current) {
         window.clearTimeout(usageSaveTimerRef.current);
       }
@@ -642,7 +682,9 @@ export default function App() {
     try {
       if (cloudSaveTimerRef.current) {
         window.clearTimeout(cloudSaveTimerRef.current);
+        cloudSaveTimerRef.current = null;
       }
+      cloudSavePendingRef.current = false;
       clearDriveAccessToken();
       setDriveTokenReady(false);
       setDriveLastBackupAt(null);
@@ -666,6 +708,7 @@ export default function App() {
       await saveCloudWorkbook(authUser, appStateRef.current);
       cloudReadyUidRef.current = authUser.uid;
       lastCloudSnapRef.current = JSON.stringify(appStateRef.current);
+      lastCloudCanonicalRef.current = stableStringify(appStateRef.current);
       scheduleUsageSync(authUser, appStateRef.current, true);
       setCloudSyncState("synced");
       showToast("Seluruh data berhasil disinkronkan ke Cloud.");

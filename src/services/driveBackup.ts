@@ -230,6 +230,9 @@ export async function downloadDriveBackupFile(
     titimangsa: String(parsed.titimangsa || ""),
     principalName: String(parsed.principalName || ""),
     principalNip: String(parsed.principalNip || ""),
+    ...(typeof parsed.principalNipLabel === "string"
+      ? { principalNipLabel: parsed.principalNipLabel }
+      : {}),
     activeSubjectId: String(parsed.activeSubjectId || "fisika"),
     activeClassId: String(parsed.activeClassId || "X-1"),
     classes: Array.isArray(parsed.classes) ? parsed.classes : [],
